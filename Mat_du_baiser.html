@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mat du baiser · 10 exercices</title>
+<style>
+*{box-sizing:border-box}body{max-width:560px;margin:24px auto;padding:0 16px;background:#f8f6f0;color:#242820;font:17px system-ui}h1{font-size:clamp(24px,6vw,34px);margin-bottom:8px}p{line-height:1.45}#board{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden}.square{position:relative;display:grid;place-items:center;aspect-ratio:1;border:0;padding:0;cursor:pointer;background:#eeedda;color:#4e6432}.dark{background:#789454;color:#fff}.square:focus-visible{outline:3px solid #1855ab;outline-offset:-3px;z-index:1}.selected,.played{background:#e2c34c;color:#292313}.piece{position:absolute;inset:0;margin:auto;display:block;width:93%;height:93%;pointer-events:none;filter:drop-shadow(0 1px 1px #0005)}.coord{position:absolute;font:bold clamp(8px,2.1vw,12px) system-ui;pointer-events:none}.rank{top:2px;left:3px}.file{bottom:1px;right:3px}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.controls button{font:inherit;padding:9px 13px;border:1px solid #3b5429;border-radius:8px;background:#3b5429;color:white;cursor:pointer}.controls button+button{background:white;color:#334724}#feedback{min-height:3em}[hidden]{display:none!important}.setup li{margin:6px 0}.setup{margin-bottom:20px}
+select{font:inherit;padding:5px 8px;margin-left:6px;border-radius:6px}.setup ol{padding-left:24px}button:disabled{opacity:.55}.lesson{background:#fffdf7;border:1px solid #d5dacb;border-radius:10px;padding:14px 16px;margin:12px 0 24px}.lesson h2{margin-top:0;font-size:23px}.lesson li{margin:5px 0}.lesson summary{cursor:pointer;color:#344a26;font-weight:650}.demo-board{display:grid;grid-template-columns:repeat(8,1fr);max-width:320px;margin-top:12px;border-radius:6px;overflow:hidden}.demo-board .square{cursor:default}</style>
+<main>
+<h1>Mat du baiser · Niveau avancé</h1>
+<section class="lesson" aria-labelledby="lesson-title">
+<h2 id="lesson-title">Leçon · Le mat du baiser</h2>
+<p>La dame donne échec en se plaçant juste à côté du roi adverse. Ton roi protège ta dame, ce qui empêche le roi adverse de la prendre.</p>
+<ol>
+<li>Repère une case voisine du roi adverse que ton roi protège.</li>
+<li>Vérifie que ta dame peut atteindre cette case et que le roi adverse ne peut aller sur aucune case sûre.</li>
+<li>Regarde si une autre pièce adverse peut capturer ta dame. Comme l’échec est donné à bout portant, aucune pièce ne peut s’interposer.</li>
+</ol>
+<details>
+<summary>Voir un exemple sur l’échiquier</summary>
+<p>Le roi noir est en a8, le roi blanc en c6 et la dame blanche en b1.</p>
+<div id="demo-board" class="demo-board" role="group" aria-label="Échiquier de la leçon"></div>
+<div class="controls"><button type="button" id="demo-play">Jouer le mat</button></div>
+<p id="demo-caption" role="status"></p>
+</details>
+</section>
+<label for="level">Exercice</label>
+<select id="level"></select>
+<p id="goal"></p>
+<section class="setup" aria-label="Placement sur ton échiquier">
+<p>Place ton échiquier du côté des Blancs, avec une case claire en bas à droite.</p>
+<ol id="placement"></ol>
+<p>Laisse toutes les autres cases vides.</p>
+<div class="controls"><button id="placement-check" type="button" aria-controls="exercise" aria-expanded="false">Vérifier le placement</button></div>
+</section>
+<section id="exercise" hidden>
+<p id="turn" tabindex="-1">Compare la position avec ton échiquier. Puis clique sur une pièce blanche et sur sa case d’arrivée pour tenter le mat en un coup.</p>
+<div id="board" role="group" aria-label="Échiquier vu du côté blanc"></div>
+<div class="controls"><button id="hint" type="button">Indice</button><button id="solution" type="button">Voir la solution</button><button id="reset" type="button">Recommencer</button></div>
+<p id="feedback" role="status"></p>
+<div class="controls"><button id="next" type="button" hidden>Exercice suivant</button></div>
+</section>
+</main>
+<script>
+
+const squares = [...Array(64).keys()];
+const x = s => s % 8;
+const y = s => Math.floor(s / 8);
+const coord = s => "abcdefgh"[x(s)] + (y(s) + 1);
+const index = s => "abcdefgh".indexOf(s[0]) + 8 * (Number(s[1]) - 1);
+const white = p => p === p.toUpperCase();
+function reaches(board, from, to) {
+  if (from === to) return false;
+  const dx = x(to) - x(from), dy = y(to) - y(from);
+  const a = Math.abs(dx), b = Math.abs(dy);
+  const type = board[from].toUpperCase();
+  if (type === "K") return Math.max(a, b) === 1;
+  if (type === "N") return a * b === 2;
+  const straight = a === 0 || b === 0, diagonal = a === b;
+  if (!(type === "Q" && (straight || diagonal) || type === "R" && straight || type === "B" && diagonal)) return false;
+  const step = Math.sign(dx) + 8 * Math.sign(dy);
+  for (let s = from + step; s !== to; s += step) if (board[s]) return false;
+  return true;
+}
+function checked(board, side) {
+  const king = board.indexOf(side ? "K" : "k");
+  return squares.some(s => board[s] && white(board[s]) !== side && reaches(board, s, king));
+}
+function moves(board, side) {
+  const result = [];
+  for (const from of squares) {
+    if (!board[from] || white(board[from]) !== side) continue;
+    for (const to of squares) {
+      if (board[to] && (white(board[to]) === side || board[to].toUpperCase() === "K")) continue;
+      if (!reaches(board, from, to)) continue;
+      const next = board.slice();
+      next[to] = next[from];
+      next[from] = null;
+      if (!checked(next, side)) result.push({from, to, next});
+    }
+  }
+  return result;
+}
+const isMate = board => checked(board, false) && moves(board, false).length === 0;
+
+const puzzles = [
+  {
+    "pieces": {
+      "a1": "k",
+      "f2": "Q",
+      "c3": "K",
+      "e5": "B",
+      "a8": "n"
+    },
+    "from": "f2",
+    "to": "b2"
+  },
+  {
+    "pieces": {
+      "h1": "k",
+      "f3": "K",
+      "e4": "N",
+      "f4": "b",
+      "g6": "Q",
+      "d8": "R"
+    },
+    "from": "g6",
+    "to": "g2"
+  },
+  {
+    "pieces": {
+      "h1": "k",
+      "b2": "Q",
+      "f3": "K",
+      "a4": "b",
+      "e4": "N",
+      "b5": "B",
+      "d6": "r"
+    },
+    "from": "b2",
+    "to": "g2"
+  },
+  {
+    "pieces": {
+      "g1": "Q",
+      "a2": "b",
+      "c4": "N",
+      "f6": "K",
+      "a7": "B",
+      "d7": "R",
+      "a8": "r",
+      "h8": "k"
+    },
+    "from": "g1",
+    "to": "g7"
+  },
+  {
+    "pieces": {
+      "b1": "R",
+      "e2": "b",
+      "a3": "r",
+      "b4": "B",
+      "c6": "K",
+      "h6": "N",
+      "g7": "Q",
+      "a8": "k"
+    },
+    "from": "g7",
+    "to": "b7",
+    "trap": {
+      "from": "g7",
+      "to": "a7",
+      "replyFrom": "a3",
+      "replyTo": "a7",
+      "kind": "capture"
+    }
+  },
+  {
+    "pieces": {
+      "f2": "R",
+      "e3": "r",
+      "g3": "b",
+      "a6": "B",
+      "b6": "n",
+      "d6": "N",
+      "f6": "K",
+      "d7": "Q",
+      "h8": "k"
+    },
+    "from": "d7",
+    "to": "g7",
+    "trap": {
+      "from": "f2",
+      "to": "h2",
+      "replyFrom": "g3",
+      "replyTo": "h4",
+      "kind": "block"
+    }
+  },
+  {
+    "pieces": {
+      "a1": "k",
+      "a3": "B",
+      "c3": "K",
+      "c5": "N",
+      "b6": "Q",
+      "c7": "r",
+      "d7": "R",
+      "a8": "b",
+      "d8": "n"
+    },
+    "from": "b6",
+    "to": "b2",
+    "trap": {
+      "from": "c5",
+      "to": "b3",
+      "kind": "pin"
+    }
+  },
+  {
+    "pieces": {
+      "a1": "N",
+      "e1": "B",
+      "h1": "k",
+      "c2": "Q",
+      "f3": "K",
+      "a6": "n",
+      "d6": "r",
+      "f7": "b",
+      "e8": "n",
+      "f8": "R"
+    },
+    "from": "c2",
+    "to": "g2",
+    "trap": {
+      "from": "c2",
+      "to": "h7",
+      "replyFrom": "d6",
+      "replyTo": "h6",
+      "kind": "block"
+    }
+  },
+  {
+    "pieces": {
+      "g1": "B",
+      "c2": "n",
+      "d3": "R",
+      "h4": "r",
+      "e5": "N",
+      "c6": "K",
+      "b7": "n",
+      "g7": "Q",
+      "a8": "k",
+      "f8": "b"
+    },
+    "from": "g7",
+    "to": "b7",
+    "trap": {
+      "from": "d3",
+      "to": "a3",
+      "replyFrom": "c2",
+      "replyTo": "a3",
+      "kind": "capture"
+    }
+  },
+  {
+    "pieces": {
+      "b1": "N",
+      "g2": "R",
+      "c3": "b",
+      "a5": "n",
+      "e5": "B",
+      "f6": "K",
+      "d7": "Q",
+      "g7": "r",
+      "d8": "r",
+      "h8": "k"
+    },
+    "from": "d7",
+    "to": "g7",
+    "trap": {
+      "from": "e5",
+      "to": "h2",
+      "kind": "pin"
+    }
+  }
+];
+const themes = ["Observe les pièces autour du roi noir.","Compare les différents échecs.","Repère les lignes ouvertes pour les tours et les fous.","Vérifie quelles pièces noires peuvent intervenir.","Un échec peut permettre aux Noirs de capturer la pièce qui attaque.","Les Noirs peuvent parfois interposer une pièce.","Vérifie que ton coup laisse ton propre roi en sécurité.","Examine les réponses à un échec donné de loin.","Un coup qui capture une pièce peut aussi donner mat.","Vérifie à la fois la sécurité de ton roi et les réponses des Noirs."];
+const labels = {K:"roi", Q:"dame", R:"tour", B:"fou", N:"cavalier"};
+const boardElement = document.querySelector("#board");
+const feedback = document.querySelector("#feedback");
+const level = document.querySelector("#level");
+const exercise = document.querySelector("#exercise");
+const check = document.querySelector("#placement-check");
+const next = document.querySelector("#next");
+const cells = [];
+let puzzle, position, selected, played, attempts;
+
+function artwork(piece) {
+  if (piece.toUpperCase() === "N") {
+    const light = white(piece);
+    const body = light ? "#fcf9eb" : "#383732";
+    const mane = light ? "#ddd7c3" : "#5c5a51";
+    const ink = light ? "#302e27" : "#e2dcca";
+    return '<svg class="piece" viewBox="0 0 54 54" aria-hidden="true" stroke="#25241f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path fill="' + body + '" d="M16 43c0-6 4-11 10-15l-6 1-5 5-7-2 1-6 8-11 6-4 1-7 6 6 5-4 2 7c7 5 10 14 9 23l-1 7Z"/>' +
+      '<path fill="' + mane + '" stroke="none" d="M33 13c8 5 12 16 10 28h-7c4-13 1-22-3-28Z"/>' +
+      '<path fill="none" d="M29 19c4 8 1 11-4 15-3 3-4 6-4 9"/>' +
+      '<circle fill="' + ink + '" stroke="none" cx="21" cy="19" r="1.7"/>' +
+      '<path stroke="' + ink + '" stroke-width="1.5" d="m11 28 2-1"/>' +
+      '<path fill="' + body + '" d="M15 42h30l3 5v3H12v-3Z"/>' +
+      '<path fill="none" stroke="' + mane + '" d="M16 46h28"/></svg>';
+  }
+  const type = piece.toUpperCase();
+  if (type === "R" || type === "B") {
+    const light = white(piece);
+    const fill = light ? "#fcf9eb" : "#383732";
+    const detail = light ? "#272722" : "#aaa496";
+    const rook = type === "R";
+    const outline = rook
+      ? '<path d="M12 9h6v6h6V9h6v6h6V9h6v12l-6 5H18l-6-5Z"/><path d="M20 26h14l2 13H18Z"/><path d="M17 39h20l5 4v5H12v-5Z"/><path d="M13 21h28M16 43h22" stroke="' + detail + '" stroke-width="1.5" fill="none"/>'
+      : '<path d="M27 8c5 4 11 10 11 16 0 5-4 9-9 10l5 4 6 3 3 6H11l3-6 6-3 5-4c-5-1-9-5-9-10 0-6 6-12 11-16Z"/><circle cx="27" cy="7" r="2.8"/><path d="m27 16 6 7M22 35h10M20 38h14M15 42h24" stroke="' + detail + '" fill="none" stroke-width="1.6"/>';
+    const viewport = rook ? "-1 0.5 56 56" : "0 -1.5 54 54";
+    return '<svg class="piece" viewBox="' + viewport + '" aria-hidden="true" fill="' + fill + '" stroke="#1c1c19" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' + outline + '</svg>';
+  }
+  const fill = piece === "k" ? "#343831" : "#fffdf3";
+  const detail = piece === "k" ? "#817f72" : "#a7a08a";
+  const crown = piece === "Q"
+    ? '<path d="M12 17l7 8 3-10 5 10 5-10 3 10 7-8-5 18H17Z"/><circle cx="11" cy="15" r="2.7"/><circle cx="22" cy="13" r="2.7"/><circle cx="32" cy="13" r="2.7"/><circle cx="43" cy="15" r="2.7"/>'
+    : '<path d="M27 8v12m-5-8h10" stroke-width="3"/><path d="M27 22c-8-10-19-3-15 5l5 8h20l5-8c4-8-7-15-15-5Z"/><path d="M27 21v10" stroke="' + detail + '"/>';
+  return '<svg class="piece" viewBox="0 0 54 54" aria-hidden="true" fill="' + fill +
+    '" stroke="#242820" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    crown + '<path d="M17 34q10 3 20 0l-2 4c0 3 3 5 6 6l2 5q-16 4-32 0l2-5c3-1 6-3 6-6Z"/>' +
+    '<path d="M19 38q8 2 16 0M14 45q13 3 26 0" fill="none" stroke="' + detail + '"/></svg>';
+}
+
+
+const demo = document.querySelector("#demo-board");
+const demoButton = document.querySelector("#demo-play");
+const demoCaption = document.querySelector("#demo-caption");
+let demoPlayed = false;
+
+function renderDemo() {
+  const pieces = {a8:"k", c6:"K", [demoPlayed ? "b7" : "b1"]:"Q"};
+  demo.replaceChildren();
+  for (const s of [...squares].reverse()) {
+    const cell = y(s) * 8 + (7 - x(s));
+    const square = document.createElement("span");
+    square.className = "square";
+    square.classList.toggle("dark", (x(cell) + y(cell) + 1) % 2 === 1);
+    const name = coord(cell);
+    const piece = pieces[name];
+    square.classList.toggle("played", demoPlayed && name === "b7");
+    if (piece) square.setAttribute("aria-label", name + ", " + labels[piece.toUpperCase()] + (white(piece) ? " blanc" : " noir"));
+    square.innerHTML = (piece ? artwork(piece) : "") +
+      (x(cell) === 0 ? '<span aria-hidden="true" class="coord rank">' + (y(cell) + 1) + '</span>' : "") +
+      (y(cell) === 0 ? '<span aria-hidden="true" class="coord file">' + name[0] + '</span>' : "");
+    demo.append(square);
+  }
+  demoButton.textContent = demoPlayed ? "Revoir le placement" : "Jouer le mat";
+  demoCaption.textContent = demoPlayed
+    ? "Db7# : la dame contrôle a7 et b8. Le roi blanc protège b7, donc le roi noir ne peut pas prendre la dame."
+    : "";
+}
+
+demoButton.addEventListener("click", () => {
+  demoPlayed = !demoPlayed;
+  renderDemo();
+});
+renderDemo();
+
+for (const [i] of puzzles.entries()) {
+  const option = document.createElement("option");
+  option.value = i;
+  option.textContent = "Exercice " + (i + 1) + " sur " + puzzles.length;
+  level.append(option);
+}
+for (let rank = 8; rank >= 1; rank--) {
+  for (let file = 0; file < 8; file++) {
+    const s = file + (rank - 1) * 8;
+    const square = document.createElement("button");
+    square.type = "button";
+    square.className = "square";
+    square.classList.toggle("dark", (rank + file) % 2 === 1);
+    square.addEventListener("click", () => choose(s));
+    cells[s] = square;
+    boardElement.append(square);
+  }
+}
+
+function render() {
+  for (const [s, square] of cells.entries()) {
+    const piece = position[s];
+    square.classList.toggle("selected", s === selected);
+    square.classList.toggle("played", played.includes(s));
+    square.setAttribute("aria-label", coord(s) + (piece ? ", " + labels[piece.toUpperCase()] + (white(piece) ? ", Blancs" : ", Noirs") : ""));
+    square.setAttribute("aria-pressed", String(s === selected));
+    square.innerHTML = (piece ? artwork(piece) : "") +
+      (x(s) === 0 ? '<span aria-hidden="true" class="coord rank">' + (y(s) + 1) + '</span>' : "") +
+      (y(s) === 0 ? '<span aria-hidden="true" class="coord file">' + coord(s)[0] + '</span>' : "");
+  }
+}
+
+function resetPosition() {
+  position = squares.map(s => puzzle.pieces[coord(s)] || null);
+  selected = null;
+  played = [];
+  attempts = 0;
+  next.hidden = true;
+  feedback.textContent = "";
+  if (!exercise.hidden) render();
+}
+
+function loadPuzzle() {
+  const i = Number(level.value);
+  puzzle = puzzles[i];
+  exercise.hidden = true;
+  check.hidden = false;
+  check.setAttribute("aria-expanded", "false");
+  document.querySelector("#goal").textContent = "Aux Blancs de jouer. Mat en un coup. " + themes[i];
+  const placement = document.querySelector("#placement");
+  placement.replaceChildren();
+  for (const side of [true, false]) {
+    const line = document.createElement("li");
+    const items = Object.entries(puzzle.pieces).filter(([, p]) => white(p) === side);
+    items.sort((a,b) => "KQRBN".indexOf(a[1].toUpperCase()) - "KQRBN".indexOf(b[1].toUpperCase()));
+    line.textContent = (side ? "Blancs : " : "Noirs : ") +
+      items.map(([s,p]) => labels[p.toUpperCase()] + " en " + s).join(", ") + ".";
+    placement.append(line);
+  }
+  resetPosition();
+}
+
+function trapExplanation() {
+  const trap = puzzle.trap;
+  if (!trap) return "";
+  const trial = " Piège : jouer " + labels[puzzle.pieces[trap.from].toUpperCase()] + " de " + trap.from + " à " + trap.to;
+  if (trap.kind === "pin") return trial + " est illégal, car ce déplacement expose le roi blanc à un échec.";
+  return trial + " donne échec, mais la pièce noire en " + trap.replyFrom +
+    (trap.kind === "capture" ? " peut capturer cette pièce en " : " peut s’interposer en ") + trap.replyTo + ".";
+}
+function showMate(move, prefix) {
+  const capture = Boolean(position[move.to]);
+  position = move.next;
+  played = [move.from, move.to];
+  selected = null;
+  const foe = position.indexOf("k");
+  const exits = squares.filter(s => s !== move.to && reaches(position, foe, s)).map(coord);
+  feedback.textContent = prefix + " D" + (capture ? "x" : "") + coord(move.to) + "#. La dame donne échec à bout portant et contrôle " +
+    exits.join(" et ") + ". Le roi blanc protège la dame en " + coord(move.to) + "." + trapExplanation();
+  next.hidden = Number(level.value) === puzzles.length - 1;
+  render();
+}
+
+function choose(to) {
+  if (played.length) return;
+  if (to === selected) {
+    selected = null;
+    feedback.textContent = "";
+  } else if (position[to] && white(position[to])) {
+    selected = to;
+    feedback.textContent = "Choisis sa case d’arrivée.";
+  } else if (selected === null) {
+    feedback.textContent = "Choisis d’abord une pièce blanche.";
+  } else {
+    const move = moves(position, true).find(move => move.from === selected && move.to === to);
+    if (move && isMate(move.next)) {
+      showMate(move, "Bravo !");
+      return;
+    }
+    if (!move) {
+      feedback.textContent = reaches(position, selected, to)
+        ? "Ce coup laisserait ton roi en échec. Regarde quelle pièce noire contrôle la ligne."
+        : "Cette pièce ne peut pas atteindre cette case. Vérifie son déplacement et les pièces sur le trajet.";
+    } else if (checked(move.next, false)) {
+      const trap = puzzle.trap;
+      const replies = moves(move.next, false);
+      const isTrap = trap && trap.from === coord(selected) && trap.to === coord(to);
+      const reply = (isTrap && replies.find(r => coord(r.from) === trap.replyFrom && coord(r.to) === trap.replyTo))
+        || replies.find(r => r.to === move.to) || replies.find(r => move.next[r.from] !== "k") || replies[0];
+      if (move.next[reply.from] === "k") {
+        feedback.textContent = "C’est échec. Le roi noir peut " + (reply.to === move.to ? "capturer la pièce en " : "jouer en ") + coord(reply.to) + ".";
+      } else {
+        const action = reply.to === move.to ? "capturer la pièce en " : "s’interposer en ";
+        feedback.textContent = "C’est échec. La pièce noire en " + coord(reply.from) + " peut " + action + coord(reply.to) + ".";
+      }
+    } else {
+      feedback.textContent = "Ce coup ne met pas le roi noir en échec. Réessaie.";
+    }
+  }
+  render();
+}
+
+check.addEventListener("click", () => {
+  exercise.hidden = false;
+  check.hidden = true;
+  check.setAttribute("aria-expanded", "true");
+  render();
+  document.querySelector("#turn").focus();
+});
+document.querySelector("#hint").addEventListener("click", () => {
+  if (played.length) return;
+  const hints = ["Regarde les cases juste à côté du roi noir.",
+    "Cherche une case où ton roi pourrait protéger la dame.",
+    "Ta dame commence en " + puzzle.from + ". Cherche un coup qui la rapproche du roi noir."];
+  feedback.textContent = hints[Math.min(attempts++, hints.length - 1)];
+});
+document.querySelector("#solution").addEventListener("click", () => {
+  if (played.length) return;
+  const move = moves(position, true).find(m => m.from === index(puzzle.from) && m.to === index(puzzle.to));
+  showMate(move, "Solution.");
+});
+document.querySelector("#reset").addEventListener("click", resetPosition);
+level.addEventListener("change", loadPuzzle);
+next.addEventListener("click", () => {
+  level.value = Number(level.value) + 1;
+  loadPuzzle();
+  level.focus();
+});
+level.value = 0;
+loadPuzzle();
+</script>
+</html>
