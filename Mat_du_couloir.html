@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mat du couloir · 10 exercices</title>
+<style>
+*{box-sizing:border-box}body{max-width:560px;margin:24px auto;padding:0 16px;background:#f8f6f0;color:#242820;font:17px system-ui}h1{font-size:clamp(24px,6vw,34px);margin-bottom:8px}p{line-height:1.45}#board,.demo-board{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden}.square{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;border:0;padding:0;cursor:pointer;background:#eeedda;color:#4e6432;touch-action:manipulation}.dark{background:#789454;color:#fff}.square:focus-visible{outline:3px solid #1855ab;outline-offset:-3px;z-index:1}.selected,.played{background:#e2c34c;color:#292313}.piece{position:absolute;inset:0;margin:auto;display:block;width:93%;height:93%;pointer-events:none;filter:drop-shadow(0 1px 1px #0005)}.coord{position:absolute;font:bold clamp(8px,2.1vw,12px) system-ui;pointer-events:none}.rank{top:2px;left:3px}.file{bottom:1px;right:3px}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.controls button{font:inherit;padding:9px 13px;border:1px solid #3b5429;border-radius:8px;background:#3b5429;color:white;cursor:pointer;touch-action:manipulation}.controls button+button{background:white;color:#334724}#feedback{min-height:3em}[hidden]{display:none!important}.setup li{margin:6px 0}.setup{margin-bottom:20px}select{font:inherit;padding:5px 8px;margin-left:6px;border-radius:6px;max-width:100%}.setup ol{padding-left:24px}button:disabled{opacity:.55;cursor:default}.lesson{background:#fffdf7;border:1px solid #d5dacb;border-radius:10px;padding:14px 16px;margin:12px 0 24px}.lesson h2{margin-top:0;font-size:23px}.lesson li{margin:5px 0}.lesson summary{cursor:pointer;color:#344a26;font-weight:650}.demo-board{max-width:320px;margin-top:12px;border-radius:6px}.demo-board .square{cursor:default}.progress{font-size:14px;color:#526147;margin-top:10px}.success{color:#355825;font-weight:650}.error{color:#953d29}#demo-caption{min-height:3em}#turn:focus{outline:none}.promotion{margin-top:12px} @media(max-width:360px){body{padding:0 10px}.controls button{font-size:15px;padding:9px 10px}}
+</style></head><body><main>
+<h1>Mat du couloir · Niveau avancé</h1>
+<section class="lesson" aria-labelledby="lesson-title"><h2 id="lesson-title">Leçon · Le mat du couloir</h2>
+<p>Le mat du couloir se produit quand le roi adverse est coincé sur sa dernière rangée, généralement par ses propres pions. Une tour ou une dame donne échec le long de cette rangée et empêche le roi de s’échapper.</p>
+<ol><li>Repère le roi noir sur la huitième rangée et les pions qui bloquent sa fuite vers la septième.</li><li>Cherche une tour ou une dame capable d’atteindre la huitième rangée, avec une ligne dégagée jusqu’au roi.</li><li>Vérifie qu’aucune pièce noire ne peut capturer la pièce qui donne échec, ni s’interposer entre elle et le roi.</li><li>Si une case de fuite est libre, vérifie qu’elle est contrôlée par une de tes pièces. Si aucune réponse noire n’est possible, c’est échec et mat !</li></ol>
+<details><summary>Voir un exemple sur l’échiquier</summary><p>Blancs : roi g1, tour e1. Noirs : roi g8, pions f7, g7 et h7. Les Blancs jouent.</p><div id="demo-board" class="demo-board" role="group" aria-label="Échiquier de la leçon"></div><div class="controls"><button id="demo-play" type="button">Jouer le mat</button><button id="demo-back" type="button">Retour</button><button id="demo-reset" type="button">Recommencer</button></div><p id="demo-caption" role="status" aria-live="polite"></p></details></section>
+<label for="level">Exercice</label><select id="level"></select><p class="progress" id="progress"></p><p id="goal"></p>
+<section class="setup" aria-label="Placement sur ton échiquier"><p>Place ton échiquier du côté des Blancs, avec une case claire en bas à droite.</p><ol id="placement"></ol><p>Laisse toutes les autres cases vides.</p><div class="controls"><button id="placement-check" type="button" aria-controls="exercise" aria-expanded="false">Vérifier le placement</button></div></section>
+<section id="exercise" hidden><p id="turn" tabindex="-1">Compare la position avec ton échiquier. Clique sur une pièce blanche, puis sur sa case d’arrivée pour tenter le mat en un coup.</p><div id="board" role="group" aria-label="Échiquier vu du côté blanc"></div><div id="promotion" class="controls promotion" hidden></div><div class="controls"><button id="hint" type="button">Indice</button><button id="solution" type="button">Voir la solution</button><button id="reset" type="button">Recommencer</button></div><p id="feedback" role="status" aria-live="polite"></p><div class="controls"><button id="next" type="button" hidden>Exercice suivant</button></div></section></main><script>
+const squares=Array.from({length:64},(_,i)=>i), x=s=>s%8,y=s=>s>>3,coord=s=>'abcdefgh'[x(s)]+(y(s)+1),index=s=>'abcdefgh'.indexOf(s[0])+8*(+s[1]-1),white=p=>p===p.toUpperCase();
+function reaches(b,f,t){if(f===t||!b[f])return false;let dx=x(t)-x(f),dy=y(t)-y(f),a=Math.abs(dx),c=Math.abs(dy),p=b[f].toUpperCase();if(p==='K')return Math.max(a,c)===1;if(p==='N')return a*c===2;if(p==='P')return a===1&&dy===(white(b[f])?1:-1);let straight=a===0||c===0,diag=a===c;if(!(p==='Q'&&(straight||diag)||p==='R'&&straight||p==='B'&&diag))return false;let step=Math.sign(dx)+8*Math.sign(dy);for(let s=f+step;s!==t;s+=step)if(b[s])return false;return true;}
+function checked(b,side){let k=b.indexOf(side?'K':'k');return k<0||squares.some(s=>b[s]&&white(b[s])!==side&&reaches(b,s,k));}
+function moves(b,side){let out=[];for(let f of squares){if(!b[f]||white(b[f])!==side)continue;for(let t of squares){if(t===f||b[t]&&(white(b[t])===side||b[t].toUpperCase()==='K'))continue;let p=b[f],a=p.toUpperCase();if(a==='P'){let dy=y(t)-y(f),d=side?1:-1,dx=Math.abs(x(t)-x(f));if(!(dx===1&&dy===d&&b[t]||dx===0&&!b[t]&&(dy===d||dy===2*d&&y(f)===(side?1:6)&&!b[f+8*d])))continue;}else if(!reaches(b,f,t))continue;for(let promo of a==='P'&&y(t)===(side?7:0)?['Q','R','B','N']:['']){let next=b.slice();next[f]=null;next[t]=promo?(side?promo:promo.toLowerCase()):p;if(!checked(next,side))out.push({from:f,to:t,promo,next});}}}return out;}
+const isMate=b=>checked(b,false)&&moves(b,false).length===0;
+const fromPieces=p=>squares.map(s=>p[coord(s)]||null);
+const toPieces=b=>Object.fromEntries(squares.filter(s=>b[s]).map(s=>[coord(s),b[s]]));
+
+const puzzles = [
+  {
+    "pieces": {
+      "d1": "B",
+      "g1": "K",
+      "c2": "p",
+      "a4": "P",
+      "h4": "q",
+      "d5": "r",
+      "e5": "R",
+      "g5": "Q",
+      "f7": "p",
+      "g7": "p",
+      "h7": "p",
+      "g8": "k"
+    },
+    "from": "e5",
+    "to": "e8",
+    "theme": "Compare les échecs possibles : un défenseur peut capturer la pièce qui donne échec.",
+    "trap": {
+      "from": "g5",
+      "to": "d8"
+    },
+    "blockers": [
+      "f7",
+      "g7",
+      "h7"
+    ],
+    "gap": null,
+    "checks": 2
+  },
+  {
+    "pieces": {
+      "e1": "q",
+      "f3": "p",
+      "h3": "K",
+      "d4": "R",
+      "g4": "Q",
+      "h4": "n",
+      "c5": "p",
+      "a6": "B",
+      "a7": "p",
+      "b7": "p",
+      "c7": "p",
+      "b8": "k"
+    },
+    "from": "d4",
+    "to": "d8",
+    "theme": "Attention aux pièces qui peuvent s’interposer.",
+    "trap": {
+      "from": "g4",
+      "to": "g8"
+    },
+    "blockers": [
+      "a7",
+      "b7",
+      "c7"
+    ],
+    "gap": null,
+    "checks": 2
+  },
+  {
+    "pieces": {
+      "e1": "K",
+      "b2": "B",
+      "d2": "P",
+      "h2": "r",
+      "b3": "p",
+      "g4": "R",
+      "f5": "Q",
+      "a7": "b",
+      "f7": "p",
+      "g7": "p",
+      "h7": "p",
+      "c8": "r",
+      "g8": "k"
+    },
+    "from": "f5",
+    "to": "c8",
+    "theme": "Une capture peut être décisive. Un échec n’est pas toujours un mat : vérifie les cases de fuite.",
+    "trap": {
+      "from": "g4",
+      "to": "g7"
+    },
+    "blockers": [
+      "f7",
+      "g7",
+      "h7"
+    ],
+    "gap": null,
+    "checks": 3
+  },
+  {
+    "pieces": {
+      "a2": "b",
+      "e2": "K",
+      "h3": "r",
+      "a4": "p",
+      "b4": "q",
+      "g5": "B",
+      "e6": "R",
+      "a7": "p",
+      "b7": "p",
+      "c7": "p",
+      "d7": "p",
+      "h7": "Q",
+      "c8": "k"
+    },
+    "from": "e6",
+    "to": "e8",
+    "theme": "Compare les échecs possibles : un défenseur peut capturer la pièce qui donne échec.",
+    "trap": {
+      "from": "h7",
+      "to": "h8"
+    },
+    "blockers": [
+      "b7",
+      "c7",
+      "d7"
+    ],
+    "gap": null,
+    "checks": 3
+  },
+  {
+    "pieces": {
+      "g2": "K",
+      "d3": "q",
+      "f3": "N",
+      "b4": "R",
+      "c4": "P",
+      "a5": "N",
+      "e6": "Q",
+      "a7": "n",
+      "d7": "p",
+      "e7": "p",
+      "g7": "p",
+      "e8": "k"
+    },
+    "from": "e6",
+    "to": "g8",
+    "theme": "Une case de fuite est libre : vérifie qu’elle est contrôlée.",
+    "trap": {
+      "from": "b4",
+      "to": "b8"
+    },
+    "blockers": [
+      "d7",
+      "e7"
+    ],
+    "gap": "f7",
+    "checks": 5
+  },
+  {
+    "pieces": {
+      "d2": "P",
+      "e4": "R",
+      "c5": "K",
+      "d5": "N",
+      "f5": "N",
+      "a6": "p",
+      "b6": "Q",
+      "f6": "B",
+      "h6": "b",
+      "f7": "p",
+      "g7": "p",
+      "h7": "p",
+      "e8": "n",
+      "g8": "k"
+    },
+    "from": "e4",
+    "to": "e8",
+    "theme": "Une capture peut être décisive. Un échec n’est pas toujours un mat : vérifie les cases de fuite.",
+    "trap": {
+      "from": "d5",
+      "to": "e7"
+    },
+    "blockers": [
+      "f7",
+      "g7",
+      "h7"
+    ],
+    "gap": null,
+    "checks": 3
+  },
+  {
+    "pieces": {
+      "d2": "p",
+      "e2": "r",
+      "c3": "b",
+      "a4": "K",
+      "d5": "R",
+      "b6": "P",
+      "c6": "R",
+      "d6": "p",
+      "f6": "Q",
+      "h6": "B",
+      "a7": "p",
+      "b7": "p",
+      "c7": "p",
+      "b8": "k"
+    },
+    "from": "f6",
+    "to": "d8",
+    "theme": "Compare les échecs possibles : un défenseur peut capturer la pièce qui donne échec.",
+    "trap": {
+      "from": "f6",
+      "to": "h8"
+    },
+    "blockers": [
+      "a7",
+      "b7",
+      "c7"
+    ],
+    "gap": null,
+    "checks": 4
+  },
+  {
+    "pieces": {
+      "f1": "Q",
+      "b2": "P",
+      "d3": "B",
+      "g3": "K",
+      "h3": "R",
+      "c5": "n",
+      "f5": "R",
+      "c6": "P",
+      "e6": "b",
+      "g6": "p",
+      "c7": "p",
+      "d7": "p",
+      "c8": "k"
+    },
+    "from": "f5",
+    "to": "f8",
+    "theme": "Une case de fuite est libre : vérifie qu’elle est contrôlée.",
+    "trap": {
+      "from": "h3",
+      "to": "h8"
+    },
+    "blockers": [
+      "c7",
+      "d7"
+    ],
+    "gap": "b7",
+    "checks": 3
+  },
+  {
+    "pieces": {
+      "a1": "K",
+      "d1": "R",
+      "g1": "R",
+      "b2": "Q",
+      "c2": "N",
+      "a4": "p",
+      "g4": "N",
+      "f5": "n",
+      "h5": "P",
+      "b7": "b",
+      "f7": "p",
+      "g7": "p",
+      "h7": "p",
+      "d8": "b",
+      "g8": "k"
+    },
+    "from": "d1",
+    "to": "d8",
+    "theme": "Une capture peut être décisive. Un échec n’est pas toujours un mat : vérifie les cases de fuite.",
+    "trap": {
+      "from": "g4",
+      "to": "f6"
+    },
+    "blockers": [
+      "f7",
+      "g7",
+      "h7"
+    ],
+    "gap": null,
+    "checks": 3
+  },
+  {
+    "pieces": {
+      "b1": "Q",
+      "a3": "n",
+      "c3": "K",
+      "e3": "N",
+      "f3": "r",
+      "g3": "R",
+      "a5": "N",
+      "g5": "b",
+      "c6": "p",
+      "c7": "p",
+      "d7": "p",
+      "e7": "p",
+      "f7": "b",
+      "g7": "R",
+      "b8": "q",
+      "d8": "k"
+    },
+    "from": "b1",
+    "to": "b8",
+    "theme": "Une capture peut être décisive. Compare les échecs possibles : un défenseur peut capturer la pièce qui donne échec.",
+    "trap": {
+      "from": "a5",
+      "to": "c6"
+    },
+    "blockers": [
+      "c7",
+      "d7",
+      "e7"
+    ],
+    "gap": null,
+    "checks": 3
+  }
+];
+const labels={K:'roi',Q:'dame',R:'tour',B:'fou',N:'cavalier',P:'pion'}, letters={K:'R',Q:'D',R:'T',B:'F',N:'C',P:''};
+const $=s=>document.querySelector(s);
+function artwork(piece){
+ const light=white(piece), type=piece.toUpperCase(), body=light?'#fcf9eb':'#383732',detail=light?'#272722':'#aaa496',mane=light?'#ddd7c3':'#5c5a51',ink=light?'#302e27':'#e2dcca';
+ let shape='',view='0 0 54 54',stroke=2;
+ if(type==='N')shape=`<path fill="${body}" d="M16 43c0-6 4-11 10-15l-6 1-5 5-7-2 1-6 8-11 6-4 1-7 6 6 5-4 2 7c7 5 10 14 9 23l-1 7Z"/><path fill="${mane}" stroke="none" d="M33 13c8 5 12 16 10 28h-7c4-13 1-22-3-28Z"/><path fill="none" d="M29 19c4 8 1 11-4 15-3 3-4 6-4 9"/><circle fill="${ink}" stroke="none" cx="21" cy="19" r="1.7"/><path stroke="${ink}" stroke-width="1.5" d="m11 28 2-1"/><path fill="${body}" d="M15 42h30l3 5v3H12v-3Z"/><path fill="none" stroke="${mane}" d="M16 46h28"/>`;
+ else if(type==='R'){view='-1 0.5 56 56';stroke=2.3;shape=`<path d="M12 9h6v6h6V9h6v6h6V9h6v12l-6 5H18l-6-5Z"/><path d="M20 26h14l2 13H18Z"/><path d="M17 39h20l5 4v5H12v-5Z"/><path d="M13 21h28M16 43h22" stroke="${detail}" stroke-width="1.5" fill="none"/>`;}
+ else if(type==='B'){view='0 -1.5 54 54';stroke=2.3;shape=`<path d="M27 8c5 4 11 10 11 16 0 5-4 9-9 10l5 4 6 3 3 6H11l3-6 6-3 5-4c-5-1-9-5-9-10 0-6 6-12 11-16Z"/><circle cx="27" cy="7" r="2.8"/><path d="m27 16 6 7M22 35h10M20 38h14M15 42h24" stroke="${detail}" fill="none" stroke-width="1.6"/>`;}
+ else if(type==='P')shape=`<circle cx="27" cy="16" r="8"/><path d="M21 25h12c-3 6 0 13 5 16l3 7H13l3-7c5-3 8-10 5-16Z"/><path d="M19 26h16M17 42h20" fill="none" stroke="${detail}" stroke-width="1.5"/>`;
+ else{shape=type==='Q'?'<path d="M12 17l7 8 3-10 5 10 5-10 3 10 7-8-5 18H17Z"/><circle cx="11" cy="15" r="2.7"/><circle cx="22" cy="13" r="2.7"/><circle cx="32" cy="13" r="2.7"/><circle cx="43" cy="15" r="2.7"/>':`<path d="M27 8v12m-5-8h10" stroke-width="3"/><path d="M27 22c-8-10-19-3-15 5l5 8h20l5-8c4-8-7-15-15-5Z"/><path d="M27 21v10" stroke="${detail}"/>`;shape+=`<path d="M17 34q10 3 20 0l-2 4c0 3 3 5 6 6l2 5q-16 4-32 0l2-5c3-1 6-3 6-6Z"/><path d="M19 38q8 2 16 0M14 45q13 3 26 0" fill="none" stroke="${detail}"/>`;}
+ return `<svg class="piece" viewBox="${view}" aria-hidden="true" fill="${body}" stroke="#242820" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
+}
+function makeCells(el,interactive){let cells=[];for(let rank=8;rank>=1;rank--)for(let file=0;file<8;file++){let s=file+8*(rank-1),c=document.createElement(interactive?'button':'span');c.className='square';c.classList.toggle('dark',(rank+file)%2===1);if(interactive){c.type='button';c.onclick=()=>choose(s);}cells[s]=c;el.append(c);}return cells;}
+function renderCells(cells,b,selected=null,played=[]){for(let [s,c] of cells.entries()){let p=b[s];c.classList.toggle('selected',s===selected);c.classList.toggle('played',played.includes(s));c.setAttribute('aria-label',coord(s)+(p?', '+labels[p.toUpperCase()]+(white(p)?', Blancs':', Noirs'):', vide'));if(c.tagName==='BUTTON')c.setAttribute('aria-pressed',String(s===selected));c.innerHTML=(p?artwork(p):'')+(x(s)===0?`<span aria-hidden="true" class="coord rank">${y(s)+1}</span>`:'')+(y(s)===0?`<span aria-hidden="true" class="coord file">${coord(s)[0]}</span>`:'');}}
+function notation(b,m,suffix=''){let p=b[m.from].toUpperCase();return letters[p]+(p==='P'&&b[m.to]?coord(m.from)[0]:'')+(b[m.to]?'x':'')+coord(m.to)+(m.promo?'='+letters[m.promo]:'')+suffix;}
+// Demonstration: every move is verified against the chess rules.
+const demoLine=['e1e8'];
+const demoTexts=['Les pions f7, g7 et h7 forment un mur. Le roi noir reste bloqué sur la huitième rangée. La tour blanche peut atteindre e8.','1. Te8# : la tour donne échec sur toute la huitième rangée à partir de e8. Les trois pions noirs empêchent la fuite ; aucune pièce noire ne peut capturer la tour ou s’interposer. Échec et mat !'];
+const demoStates=[fromPieces({g1:'K',g8:'k',e1:'R',f7:'p',g7:'p',h7:'p'})];for(let [i,u] of demoLine.entries()){let b=demoStates[i],m=moves(b,i%2===0).find(m=>coord(m.from)+coord(m.to)===u);if(!m)throw Error('Démonstration invalide');demoStates.push(m.next);}if(!isMate(demoStates.at(-1)))throw Error('Mat invalide');
+let demoStep=0;const demoCells=makeCells($('#demo-board'),false);
+function showDemo(){let last=demoStep?demoLine[demoStep-1]:'';renderCells(demoCells,demoStates[demoStep],null,last?[index(last.slice(0,2)),index(last.slice(2))]:[]);$('#demo-caption').textContent=demoTexts[demoStep];$('#demo-play').disabled=demoStep===demoLine.length;$('#demo-back').disabled=demoStep===0;}
+$('#demo-play').onclick=()=>{if(demoStep<demoLine.length)demoStep++;showDemo();};$('#demo-back').onclick=()=>{if(demoStep>0)demoStep--;showDemo();};$('#demo-reset').onclick=()=>{demoStep=0;showDemo();};showDemo();
+const level=$('#level'),exercise=$('#exercise'),check=$('#placement-check'),next=$('#next'),feedback=$('#feedback'),cells=makeCells($('#board'),true),completed=new Set();
+let puzzle,position,selected,played,attempts,solved;
+for(let [i,p] of puzzles.entries()){let option=document.createElement('option');option.value=i;option.textContent=`Exercice ${i+1} sur ${puzzles.length}`;level.append(option);}
+function progress(){ $('#progress').textContent=`${completed.size} / ${puzzles.length} exercices réussis sans afficher la solution`; }
+function msg(t,kind=''){feedback.textContent=t;feedback.className=kind;}
+function render(){renderCells(cells,position,selected,played);}
+function resetPosition(){position=fromPieces(puzzle.pieces);selected=null;played=[];attempts=0;solved=false;next.hidden=true;$('#promotion').hidden=true;$('#hint').disabled=false;$('#solution').disabled=false;msg('');if(!exercise.hidden)render();}
+function loadPuzzle(){let i=Number(level.value);puzzle=puzzles[i];exercise.hidden=true;check.hidden=false;check.setAttribute('aria-expanded','false');$('#goal').textContent='Aux Blancs de jouer. Mat en un coup. '+puzzle.theme;let placement=$('#placement');placement.replaceChildren();for(let side of [true,false]){let li=document.createElement('li'),items=Object.entries(puzzle.pieces).filter(([,p])=>white(p)===side);items.sort((a,b)=>'KQRBNP'.indexOf(a[1].toUpperCase())-'KQRBNP'.indexOf(b[1].toUpperCase()));li.textContent=(side?'Blancs : ':'Noirs : ')+items.map(([s,p])=>labels[p.toUpperCase()]+' en '+s).join(', ')+'.';placement.append(li);}resetPosition();progress();}
+function replyExplanation(b,m){let replies=moves(m.next,false),r=replies.find(r=>r.to===m.to)||replies.find(r=>m.next[r.from]!=='k')||replies[0];if(!r)return 'Ce coup ne donne pas mat.';let p=m.next[r.from],name=labels[p.toUpperCase()],subject=p==='q'||p==='r'?'La '+name+' noire':'Le '+name+' noir';return p==='k'?(r.to===m.to?'Le roi noir peut capturer la pièce en '+coord(r.to)+'.':'Le roi noir peut fuir en '+coord(r.to)+'.'):subject+' en '+coord(r.from)+' peut '+(r.to===m.to?'capturer la pièce en ':'répondre en ')+coord(r.to)+'.';}
+function finish(m,manual){
+ let b=position,move=notation(b,m,'#'),attack=labels[b[m.from].toUpperCase()];
+ let trap='',t=moves(b,true).find(t=>coord(t.from)===puzzle.trap.from&&coord(t.to)===puzzle.trap.to);
+ if(t&&checked(t.next,false)&&!isMate(t.next))trap=' Piège : '+notation(b,t,'+')+' ne suffit pas. '+replyExplanation(b,t);
+ let explanation='La '+attack+' donne échec sur la huitième rangée. Les pions noirs en '+puzzle.blockers.join(', ')+' bloquent la fuite du roi.';
+ if(puzzle.gap){let g=index(puzzle.gap),guard=squares.find(s=>m.next[s]&&white(m.next[s])&&reaches(m.next,s,g));if(guard!==undefined){let p=m.next[guard].toUpperCase(),name=labels[p],article=p==='Q'||p==='R'?'la':'le';explanation+=' La case '+puzzle.gap+' est contrôlée par '+article+' '+name+' en '+coord(guard)+'.';}}
+ explanation+=' Aucun coup noir ne peut parer l’échec.';
+ position=m.next;played=[m.from,m.to];selected=null;solved=true;$('#promotion').hidden=true;$('#hint').disabled=true;$('#solution').disabled=true;if(manual)completed.add(Number(level.value));progress();
+ msg((manual?'Bravo ! ':'Solution : ')+move+' — '+explanation+trap,'success');next.hidden=Number(level.value)===puzzles.length-1;if(next.hidden)feedback.textContent+=' Fin des dix exercices : tu peux revenir sur les positions avec le menu.';render();
+}
+function tryMove(m){$('#promotion').hidden=true;if(isMate(m.next)){finish(m,true);return;}msg(checked(m.next,false)?'C’est échec, mais pas mat. '+replyExplanation(position,m)+' Réessaie.':'Ce coup ne met pas le roi noir en échec. Réessaie.','error');selected=null;render();}
+function choose(to){if(solved||!$('#promotion').hidden)return;if(to===selected){selected=null;msg('');}else if(position[to]&&white(position[to])){selected=to;msg('Choisis sa case d’arrivée.');}else if(selected===null){msg('Choisis d’abord une pièce blanche.');}else{let choices=moves(position,true).filter(m=>m.from===selected&&m.to===to);if(choices.length===1){tryMove(choices[0]);return;}if(choices.length>1){let el=$('#promotion');el.replaceChildren();for(let m of choices){let b=document.createElement('button');b.type='button';b.textContent=labels[m.promo];b.onclick=()=>tryMove(m);el.append(b);}let cancel=document.createElement('button');cancel.type='button';cancel.textContent='Annuler';cancel.onclick=()=>{el.hidden=true;};el.append(cancel);el.hidden=false;return;}msg('Coup illégal : vérifie le déplacement, les pièces sur le trajet et la sécurité de ton roi.','error');}render();}
+check.onclick=()=>{exercise.hidden=false;check.hidden=true;check.setAttribute('aria-expanded','true');render();$('#turn').focus();};
+$('#hint').onclick=()=>{if(solved)return;let p=puzzle,attack=labels[p.pieces[p.from].toUpperCase()],hints=['Regarde la huitième rangée : le roi noir a-t-il des cases de fuite sur la septième ?', 'Cherche un échec horizontal sur la huitième rangée. Vérifie les captures et les interpositions possibles.', 'La '+attack+' en '+p.from+' peut atteindre la huitième rangée. Cherche la bonne case d’arrivée.'];msg(hints[Math.min(attempts++,2)]);};
+$('#solution').onclick=()=>{if(solved)return;let m=moves(position,true).find(m=>coord(m.from)===puzzle.from&&coord(m.to)===puzzle.to);if(m&&isMate(m.next))finish(m,false);else msg('La solution n’est pas disponible pour cette position.','error');};$('#reset').onclick=resetPosition;level.onchange=loadPuzzle;next.onclick=()=>{level.value=Number(level.value)+1;loadPuzzle();level.focus();};level.value=0;loadPuzzle();
+
+</script></body></html>
