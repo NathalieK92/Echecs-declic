@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz des mats — Échecs Déclic</title>
+<style>
+:root{color-scheme:light;--text:#202b27;--muted:#69756f;--accent:#35664c;--light:#f4eedc;--dark:#99ad8b;--line:#dfe5dd;--paper:#fff;--bg:#f4f6f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--text);min-height:100vh}
+main{width:min(980px,100%);margin:auto;padding:24px 20px 36px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.brand{font-size:15px;font-weight:700;color:var(--accent);display:flex;gap:9px;align-items:center}.brand-icon{font-size:28px;line-height:1}.home{font-size:14px;color:var(--accent);font-weight:700;text-decoration:none}.home:hover{text-decoration:underline}
+h1{font-size:clamp(28px,5.5vw,39px);letter-spacing:-.7px;margin:0 0 8px;line-height:1.13}
+.intro{color:var(--muted);font-size:17px;line-height:1.45;margin:0 0 22px}
+.progress{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;margin-bottom:9px;gap:12px}
+.track{height:8px;background:#dfe7df;border-radius:20px;overflow:hidden;margin-bottom:22px}
+.track div{height:100%;background:var(--accent);transition:width .25s ease;border-radius:20px}
+.quiz{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:22px;align-items:start}
+.board-card,.answer-card,.result{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 3px 14px #263b2410}
+.board-caption{display:flex;gap:9px;align-items:center;margin-bottom:16px;font-weight:700;font-size:16px}
+.side-dot{width:14px;height:14px;border:1px solid #585e59;border-radius:50%;display:inline-block;background:#fff;flex:none}
+.board-shell{display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 22px;max-width:520px;margin:auto}
+.ranks{display:grid;grid-template-rows:repeat(8,1fr);text-align:center;align-items:center;color:#56625a;font-size:13px;font-weight:bold}
+.files{grid-column:2;display:grid;grid-template-columns:repeat(8,1fr);text-align:center;align-items:end;color:#56625a;font-size:13px;font-weight:bold}
+.board{position:relative;grid-column:2;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border:1px solid #7c9076;overflow:hidden;border-radius:5px;width:100%;container-type:inline-size}
+.sq{display:flex;align-items:center;justify-content:center;position:relative;min-width:0;min-height:0;overflow:hidden}
+.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}
+.sq.move-origin{box-shadow:inset 0 0 0 3px #be790d;background:#f3d9a2}
+.sq.move-destination{box-shadow:inset 0 0 0 3px #be790d;background:#f5dc9a}
+.move-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:hidden}
+.move-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0 20px;flex-wrap:wrap}
+.move-label{color:#80500e;font-size:15px;font-weight:700}
+.replay{font:inherit;font-weight:700;color:var(--accent);border:1px solid #cdd8cf;background:#f5f8f3;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+.replay:hover{background:#e8f1e7}
+@media(max-width:680px){.move-tools{margin-left:17px;gap:8px}.move-label{font-size:14px}.replay{padding:7px 9px;font-size:13px}}
+.sq.king-check{box-shadow:inset 0 0 0 3px #a84c43;background:#e6aaa1}
+.piece{font-family:"DejaVu Sans","Segoe UI Symbol","Arial Unicode MS","Noto Sans Symbols 2",serif;font-size:clamp(23px,7vw,50px);font-size:10.1cqw;line-height:1;display:block;position:relative;z-index:1;transform:translateY(-1px);user-select:none;font-weight:normal}
+.piece.white{color:#fffdf6;-webkit-text-stroke:1.35px #252c28;paint-order:stroke fill;text-shadow:0 1px 1px #3a4039}
+.piece.black{color:#26332e;-webkit-text-stroke:.45px #18201c;filter:drop-shadow(0 1px 0 #fef9e55c)}
+.answer-card h2{font-size:23px;margin:0 0 16px;line-height:1.27}
+.options{display:grid;gap:11px}
+.option{width:100%;padding:14px;min-height:57px;background:#fff;border:1.5px solid #cdd8cf;border-radius:10px;font-size:17px;font-weight:700;color:var(--text);text-align:left;display:flex;align-items:center;gap:11px;cursor:pointer;transition:background .12s,border-color .12s}
+.option:hover:not(:disabled),.option:focus-visible{background:#edf5ed;border-color:var(--accent)}
+.letter{font-size:14px;display:grid;place-items:center;border:1px solid #d5ded6;border-radius:6px;min-width:28px;height:28px;color:#5a685f;font-weight:700;background:#f5f7f4}
+.option.correct{border-color:#377750;background:#e5f4e8;color:#255c3b;opacity:1}.option.wrong{border-color:#b25e52;background:#f8e9e6;color:#923c37;opacity:1}.option:disabled{cursor:default}
+.option:disabled:not(.correct):not(.wrong){opacity:.55}
+.verdict{margin-top:17px;border-radius:10px;padding:15px;font-size:15px;line-height:1.5;background:#f0f7ef;border:1px solid #c9e2cd}
+.verdict.bad{background:#fff1ec;border-color:#ebc8ba}
+.verdict strong{display:block;font-size:18px;margin-bottom:4px}
+button.next,button.restart{margin-top:17px;background:var(--accent);color:white;border:0;border-radius:10px;width:100%;padding:15px;font-weight:700;font-size:17px;cursor:pointer}
+button.next:hover,button.restart:hover{background:#294f3b}
+button:focus-visible,a:focus-visible{outline:3px solid #bf8e3d;outline-offset:3px}
+.result{text-align:center;max-width:560px;margin:0 auto}
+.score-big{color:var(--accent);font-size:clamp(50px,11vw,74px);font-weight:700;margin:14px 0}
+.result h2{margin:0;font-size:26px}.result p{line-height:1.5;color:var(--muted)}
+.breakdown{text-align:left;margin:20px 0 5px}
+.breakdown-row{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line);gap:12px;font-size:16px}
+[hidden]{display:none!important}
+@media(max-width:680px){main{padding:16px 14px 30px} header{margin-bottom:17px}.intro{font-size:16px;margin-bottom:18px}.quiz{grid-template-columns:1fr;gap:13px}.board-card{padding:12px 12px 10px}.board-caption{margin-bottom:9px}.board-shell{max-width:365px;grid-template-columns:17px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 18px}.answer-card{padding:15px}.answer-card h2{font-size:20px;margin-bottom:12px}.options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.option{min-height:64px;padding:9px 8px;font-size:15px;gap:7px}.letter{min-width:23px;height:23px;font-size:12px}.piece.white{-webkit-text-stroke:1.05px #252c28}.track{margin-bottom:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="brand-icon" aria-hidden="true">♞</span> Échecs Déclic</div><a class="home" href="index.html">← Menu</a></header>
+<h1>Reconnais les mats</h1>
+<p class="intro">Observe le dernier coup, représenté par une flèche orange, et reconnais le mat réalisé.</p>
+<div id="quizProgress"><div class="progress"><span id="counter"></span><span id="score"></span></div><div class="track" role="progressbar" aria-label="Progression du quiz" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="track"><div id="fill"></div></div></div>
+<section id="quiz" class="quiz">
+<div class="board-card"><div class="board-caption"><span class="side-dot" id="sideDot"></span><span id="sideLabel"></span></div><div class="board-shell"><div class="ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div class="board" id="board" role="img"></div><div class="files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div></div><div class="move-tools"><span id="moveLabel" class="move-label"></span><button type="button" class="replay" id="replay">↻ Revoir le coup</button></div></div>
+<div class="answer-card"><h2>Quel est le nom de ce mat ?</h2><div class="options" id="options"></div><div id="verdict" class="verdict" role="status" hidden></div><button id="next" class="next" hidden>Question suivante →</button></div>
+</section>
+<section class="result" id="result" hidden><h2>Quiz terminé !</h2><div id="finalScore" class="score-big"></div><p id="finalMessage"></p><div class="breakdown" id="breakdown"></div><button class="restart" id="restart">Recommencer le quiz</button></section>
+</main>
+<script>
+const data=[{"kind": "couloir", "side": "b", "king": "g8", "pieces": {"g8": "k", "g1": "K", "f7": "p", "g7": "p", "h7": "p", "e8": "R"}, "reason": "La tour blanche attaque le roi sur la dernière rangée. Ses propres pions lui barrent la fuite.", "from": "e2", "to": "e8"}, {"kind": "baiser", "side": "b", "king": "h8", "pieces": {"h8": "k", "f6": "K", "g7": "Q"}, "reason": "La dame est juste à côté du roi noir. Le roi blanc protège la dame, qui contrôle toutes les cases de fuite.", "from": "g5", "to": "g7"}, {"kind": "etouffement", "side": "b", "king": "h8", "pieces": {"h8": "k", "c3": "K", "g8": "r", "g7": "p", "h7": "p", "f7": "N"}, "reason": "Le cavalier donne échec. Les pièces noires entourent leur propre roi, qui ne peut pas bouger.", "from": "d6", "to": "f7"}, {"kind": "escalier", "side": "b", "king": "d8", "pieces": {"d8": "k", "g1": "K", "h8": "R", "a7": "R"}, "reason": "Une tour donne échec sur la dernière rangée et l’autre contrôle toute la rangée voisine.", "from": "h4", "to": "h8"}, {"kind": "baiser", "side": "w", "king": "h1", "pieces": {"h1": "K", "f3": "k", "g2": "q", "a7": "P", "c6": "n", "b4": "p"}, "reason": "La dame noire, protégée par son roi, est au contact du roi blanc et l’empêche de s’échapper.", "from": "g4", "to": "g2"}, {"kind": "couloir", "side": "w", "king": "b1", "pieces": {"b1": "K", "g8": "k", "a2": "P", "b2": "P", "c2": "P", "e1": "r", "f5": "B", "h6": "p", "d6": "P"}, "reason": "La tour noire donne échec sur la première rangée, tandis que les pions blancs empêchent leur roi de s’échapper.", "from": "e6", "to": "e1"}, {"kind": "escalier", "side": "w", "king": "b1", "pieces": {"b1": "K", "g8": "k", "h1": "r", "d6": "P", "f5": "p", "e2": "r"}, "reason": "Une tour noire donne échec sur la première rangée et l’autre interdit la rangée juste devant le roi.", "from": "h5", "to": "h1"}, {"kind": "etouffement", "side": "b", "king": "a8", "pieces": {"a8": "k", "f2": "K", "b8": "r", "a7": "p", "b7": "p", "c7": "N", "f5": "B", "g4": "q", "h2": "P"}, "reason": "Le cavalier blanc donne échec. La tour et les deux pions noirs bloquent toutes les sorties du roi.", "from": "e8", "to": "c7"}, {"kind": "baiser", "side": "b", "king": "a8", "pieces": {"a8": "k", "c6": "K", "b7": "Q", "h5": "r", "h2": "P", "e3": "p", "f1": "R"}, "reason": "La dame blanche est au contact du roi noir. Elle est protégée par le roi blanc et couvre les cases de fuite.", "from": "b5", "to": "b7"}, {"kind": "escalier", "side": "b", "king": "h5", "pieces": {"h5": "k", "a1": "K", "h1": "R", "g8": "R", "c2": "P", "d4": "p", "e6": "n"}, "reason": "Les deux tours travaillent sur des colonnes voisines : l’une donne échec et l’autre coupe la fuite du roi.", "from": "f1", "to": "h1"}];
+const names={couloir:"Mat du couloir",baiser:"Mat du baiser",etouffement:"Mat de l’étouffement",escalier:"Mat de l’escalier"};
+const glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎"};
+const pieceNames={k:"roi",q:"dame",r:"tour",b:"fou",n:"cavalier",p:"pion"};
+const $=id=>document.getElementById(id);
+let order=data.slice(),current=0,score=0,answers=[],locked=false,moveAnimation=null,moveCleanup=null;
+function shuffle(list){const copy=list.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy}
+function updateProgress(){$("counter").textContent="Question "+(current+1)+" / "+order.length;$("score").textContent="Score : "+score+" / "+order.length;$("fill").style.width=(answers.length/order.length*100)+"%";$("track").setAttribute("aria-valuenow",answers.length)}
+const point=s=>({x:("abcdefgh".indexOf(s[0])+.5)*100,y:(8-Number(s[1])+.5)*100});
+function movePoints(item){
+  const a=point(item.from),b=point(item.to);
+  const pts=[a];
+  if(item.pieces[item.to].toLowerCase()==="n"){
+    pts.push(Math.abs(b.x-a.x)>Math.abs(b.y-a.y)?{x:b.x,y:a.y}:{x:a.x,y:b.y});
+  }
+  pts.push(b);
+  return pts;
+}
+function drawArrow(item){
+  const ns="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(ns,"svg");svg.setAttribute("class","move-overlay");svg.setAttribute("viewBox","0 0 800 800");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
+  const defs=document.createElementNS(ns,"defs"),marker=document.createElementNS(ns,"marker");
+  marker.setAttribute("id","arrowHead");marker.setAttribute("markerWidth","35");marker.setAttribute("markerHeight","35");marker.setAttribute("refX","30");marker.setAttribute("refY","17.5");marker.setAttribute("orient","auto");marker.setAttribute("markerUnits","userSpaceOnUse");marker.setAttribute("viewBox","0 0 35 35");
+  const tip=document.createElementNS(ns,"path");tip.setAttribute("d","M 0 0 L 35 17.5 L 0 35 Z");tip.setAttribute("fill","#c57508");marker.append(tip);defs.append(marker);svg.append(defs);
+  const points=movePoints(item),start=points[0],end=points[points.length-1],prev=points[points.length-2];
+  const len=Math.hypot(end.x-prev.x,end.y-prev.y);
+  const stop={x:end.x-(end.x-prev.x)/len*33,y:end.y-(end.y-prev.y)/len*33};
+  const d="M "+start.x+" "+start.y+points.slice(1,-1).map(p=>" L "+p.x+" "+p.y).join("")+" L "+stop.x+" "+stop.y;
+  const path=document.createElementNS(ns,"path");path.setAttribute("d",d);path.setAttribute("stroke","#c57508");path.setAttribute("stroke-width","12");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");path.setAttribute("fill","none");path.setAttribute("marker-end","url(#arrowHead)");svg.append(path);
+  const dot=document.createElementNS(ns,"circle");dot.setAttribute("cx",start.x);dot.setAttribute("cy",start.y);dot.setAttribute("r","13");dot.setAttribute("fill","#c57508");svg.append(dot);
+  $("board").append(svg);
+}
+function stopReplay(){
+  if(moveAnimation){const old=moveAnimation;old.onfinish=null;old.oncancel=null;old.cancel();if(moveCleanup)moveCleanup();moveAnimation=null;moveCleanup=null;}
+}
+function replayMove(){
+  stopReplay();
+  const item=order[current],piece=$("board").querySelector('[data-square="'+item.to+'"] .piece');
+  if(!piece||typeof piece.animate!=="function"||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))return;
+  const pts=movePoints(item),end=pts[pts.length-1],scale=$("board").clientWidth/800;
+  if(!scale)return;
+  // Animate a separate copy; the arrow and original square highlights stay visible.
+  const ghost=piece.cloneNode(true),b=$("board"),side=b.clientWidth/8;
+  ghost.style.position="absolute";ghost.style.left=(end.x*scale-side/2)+"px";ghost.style.top=(end.y*scale-side/2)+"px";ghost.style.width=side+"px";ghost.style.height=side+"px";ghost.style.display="grid";ghost.style.placeItems="center";ghost.style.zIndex="4";ghost.style.pointerEvents="none";
+  b.append(ghost);piece.style.visibility="hidden";
+  const frames=pts.map(pt=>({transform:"translate("+((pt.x-end.x)*scale)+"px,"+((pt.y-end.y)*scale-1)+"px)"}));
+  frames.unshift({...frames[0],offset:0});frames[1].offset=.14;
+  if(pts.length===3)frames[2].offset=.63;
+  frames[frames.length-1].offset=1;
+  const anim=ghost.animate(frames,{duration:840,easing:"ease-in-out",fill:"none"});
+  moveAnimation=anim;
+  function clean(){ghost.remove();piece.style.visibility="";if(moveAnimation===anim){moveAnimation=null;moveCleanup=null;}}
+  moveCleanup=clean;anim.onfinish=clean;anim.oncancel=clean;
+}
+function show(){
+  stopReplay();
+  const item=order[current];locked=false;updateProgress();
+  $("sideLabel").textContent=item.side==="b"?"Le roi noir est mat.":"Le roi blanc est mat.";
+  $("sideDot").style.background=item.side==="b"?"#26332e":"#fff";
+  $("moveLabel").textContent="Dernier coup : "+item.from.toUpperCase()+" → "+item.to.toUpperCase();
+  $("board").setAttribute("aria-label",$("sideLabel").textContent+" "+$("moveLabel").textContent+". "+Object.entries(item.pieces).map(([s,p])=>pieceNames[p.toLowerCase()]+" "+(p===p.toUpperCase()?"blanc":"noir")+" en "+s).join(", "));
+  $("board").replaceChildren();
+  for(let r=8;r>=1;r--)for(let f=0;f<8;f++){
+    const s="abcdefgh"[f]+r;const square=document.createElement("div");square.dataset.square=s;
+    square.className="sq "+((8-r+f)%2===0?"light":"dark")+(s===item.king?" king-check":"")+(s===item.from?" move-origin":"")+(s===item.to?" move-destination":"");
+    const p=item.pieces[s];if(p){const span=document.createElement("span");span.className="piece "+(p===p.toUpperCase()?"white":"black");span.textContent=glyph[p.toLowerCase()];span.setAttribute("aria-hidden","true");square.append(span)}
+    $("board").append(square);
+  }
+  drawArrow(item);
+  $("options").replaceChildren();shuffle(Object.keys(names)).forEach((kind,i)=>{const b=document.createElement("button");b.type="button";b.className="option";b.dataset.kind=kind;const letter=document.createElement("span");letter.className="letter";letter.textContent="ABCD"[i];b.append(letter,document.createTextNode(names[kind]));b.onclick=()=>choose(kind);$("options").append(b)});
+  $("verdict").hidden=true;$("next").hidden=true;
+}
+$("replay").onclick=replayMove;
+function choose(kind){
+  if(locked)return;locked=true;const item=order[current];const correct=kind===item.kind;if(correct)score++;
+  answers.push({kind:item.kind,correct});updateProgress();
+  document.querySelectorAll(".option").forEach(b=>{b.disabled=true;if(b.dataset.kind===item.kind)b.classList.add("correct");else if(b.dataset.kind===kind)b.classList.add("wrong")});
+  const v=$("verdict");v.className="verdict"+(correct?"":" bad");v.replaceChildren();const strong=document.createElement("strong");strong.textContent=correct?"Bonne réponse !":"La bonne réponse : "+names[item.kind];v.append(strong,document.createTextNode(item.reason));v.hidden=false;
+  $("next").textContent=current===order.length-1?"Voir mon résultat →":"Question suivante →";$("next").hidden=false;
+}
+function finish(){
+  stopReplay();
+  $("quiz").hidden=true;$("quizProgress").hidden=true;$("result").hidden=false;
+  $("finalScore").textContent=score+" / "+order.length;
+  $("finalMessage").textContent=score===10?"Bravo ! Tu reconnais les quatre types de mats.":score>=7?"Très bien ! Encore quelques positions à revoir.":"Continue à t’entraîner : repère la pièce qui donne échec et ce qui bloque le roi.";
+  $("breakdown").replaceChildren();
+  Object.keys(names).forEach(kind=>{const group=answers.filter(a=>a.kind===kind);const row=document.createElement("div");row.className="breakdown-row";const left=document.createElement("span");left.textContent=names[kind];const right=document.createElement("strong");right.textContent=group.filter(a=>a.correct).length+" / "+group.length;row.append(left,right);$("breakdown").append(row)});
+}
+$("next").onclick=()=>{if(!locked)return;if(current+1===order.length){finish();return}current++;show();if(window.innerWidth<=680)window.scrollTo({top:0,behavior:"instant"})};
+$("restart").onclick=()=>{order=shuffle(data);current=0;score=0;answers=[];$("result").hidden=true;$("quiz").hidden=false;$("quizProgress").hidden=false;show();window.scrollTo(0,0)};
+show();
+</script>
+</body>
+</html>
