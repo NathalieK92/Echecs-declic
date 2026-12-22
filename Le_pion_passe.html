@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le pion passé — Échecs Déclic</title>
+<style>
+:root{color-scheme:light;--text:#202b27;--muted:#607169;--accent:#35664c;--light:#f4eedc;--dark:#95aa82;--line:#dce4db;--bg:#f4f6f2;--paper:#fff;--route:#ffdf41;--neighbor:#ffdf41;--blocker:#ef8c81;--focus:#154da0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+main{width:min(1010px,100%);margin:auto;padding:22px 20px 34px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:19px;gap:12px}
+.brand{font-size:15px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:9px}.brand span{font-size:28px;line-height:1}.home{font-size:14px;color:var(--accent);font-weight:bold;text-decoration:none}
+h1{font-size:clamp(29px,5.6vw,41px);margin:0 0 7px;letter-spacing:-.7px}h2{font-size:clamp(21px,4vw,27px);line-height:1.2;margin:0 0 13px}p{line-height:1.5;margin:0 0 13px;font-size:17px}.intro{color:var(--muted);margin-bottom:20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid #cbd9ce;border-radius:12px;overflow:hidden;background:#e8eee7;margin-bottom:18px;padding:4px;gap:4px;max-width:430px}.tab{border:0;border-radius:8px;font-size:16px;font-weight:bold;padding:11px 8px;cursor:pointer;background:transparent;color:var(--accent)}.tab[aria-selected="true"]{background:var(--accent);color:white}
+.progress{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;color:var(--muted);margin:0 0 8px}.track{height:7px;background:#dfe7df;border-radius:20px;overflow:hidden;margin-bottom:18px}.bar{height:100%;background:var(--accent);border-radius:20px;transition:width .25s ease}
+.layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:20px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:19px;box-shadow:0 3px 14px #263b2410}
+.board-caption{font-size:16px;color:#294a36;font-weight:700;line-height:1.3;margin:0 0 13px;display:flex;align-items:center;gap:9px}
+.board-shell{display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 22px;max-width:525px;margin:0 auto}
+.ranks{display:grid;grid-template-rows:repeat(8,1fr);text-align:center;align-items:center;color:#56625a;font-size:13px;font-weight:bold}.files{grid-column:2;display:grid;grid-template-columns:repeat(8,1fr);text-align:center;align-items:end;color:#56625a;font-size:13px;font-weight:bold}
+.board{position:relative;grid-column:2;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border:1px solid #718268;overflow:hidden;border-radius:6px;container-type:inline-size}
+.sq{display:flex;align-items:center;justify-content:center;position:relative;border:0;padding:0;min-width:0;min-height:0;overflow:hidden;isolation:isolate}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}
+.sq.zone{background:#ffdf41;box-shadow:inset 0 0 0 1px #8b6300;animation:appear .24s ease both;animation-delay:var(--delay,0ms)}
+.sq.zone::before{content:"";position:absolute;inset:0;pointer-events:none;border:solid #614500;border-width:var(--zt,0px) var(--zr,0px) var(--zb,0px) var(--zl,0px);z-index:3}
+.sq.blocker{background:#ef8c81;box-shadow:inset 0 0 0 3px #a5443b;animation:none}
+.sq.target{background:#cadcfb;box-shadow:inset 0 0 0 4px var(--focus)}
+.sq.candidate{box-shadow:inset 0 0 0 3px #315b9c}
+.sq.passed{box-shadow:inset 0 0 0 4px #157344}.sq.notpassed{box-shadow:inset 0 0 0 4px #b6443e}
+.sq.clickable{cursor:pointer}.sq.clickable:hover{box-shadow:inset 0 0 0 4px #204a89}
+.zone-number{position:absolute;left:4px;bottom:2px;font-size:clamp(10px,2.4cqw,14px);line-height:1;font-weight:700;color:#614500;z-index:2;pointer-events:none}
+.zone-count{margin:0 0 12px 20px;padding:10px 12px;border:2px solid #9a7200;border-left:7px solid #d5a300;border-radius:8px;background:#fff8d7;font-weight:700;font-size:16px;line-height:1.35;color:#4f3900}
+.zone-count small{display:block;font-weight:400;font-size:13px;margin-top:3px;color:#614500}
+.option.selected{background:#e8effb;border-color:#315b9c;color:#234d91}
+.sq.promotion::after{content:"★";font-size:4cqw;color:#165c42;position:absolute;top:3%;right:5%;z-index:2}
+.piece{font-family:"DejaVu Sans","Segoe UI Symbol","Arial Unicode MS","Noto Sans Symbols 2",serif;font-size:clamp(23px,7vw,50px);font-size:10.4cqw;line-height:1;display:block;position:relative;z-index:1;transform:translateY(-1px);user-select:none;font-weight:normal}
+.piece.white{color:#fffdf6;-webkit-text-stroke:1.35px #252c28;paint-order:stroke fill;text-shadow:0 1px 1px #3a4039}.piece.black{color:#26332e;-webkit-text-stroke:.45px #18201c;filter:drop-shadow(0 1px 0 #fef9e55c)}
+.move-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+@keyframes appear{from{filter:saturate(.6);opacity:.65}to{filter:saturate(1);opacity:1}}
+.legend{display:flex;flex-wrap:wrap;gap:9px 16px;margin:14px 0 0 20px;font-size:13px;color:#46534a;line-height:1.4}.legend span{display:inline-flex;align-items:center;gap:7px}.swatch{display:inline-block;width:14px;height:14px;border:1px solid #718268;border-radius:3px;flex:none}.swatch.route{background:var(--route)}.swatch.neighbor{background:var(--neighbor)}.swatch.blocker{background:var(--blocker)}.swatch.target{background:white;border:2px solid var(--focus)}
+.badge{font-size:15px;font-weight:700;padding:8px 12px;border-radius:8px;display:inline-block;margin-bottom:12px;background:#e3f2e5;color:#22613d}.badge.no{background:#f8e6e3;color:#9b3933}.badge.info{background:#e8eef8;color:#315b9c}
+.callout{background:#f2f6ef;border-left:4px solid var(--accent);padding:13px 15px;border-radius:7px;margin:14px 0;line-height:1.5;font-size:16px}
+.buttons{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}button{font-family:inherit}
+.primary,.secondary{padding:13px 15px;border-radius:9px;font-size:16px;font-weight:700;cursor:pointer;min-height:46px}.primary{background:var(--accent);color:white;border:1px solid var(--accent)}.primary:hover{background:#294f3b}.secondary{background:white;border:1px solid #cdd8cf;color:var(--accent)}.secondary:hover{background:#eff5ef}.primary:disabled,.secondary:disabled{opacity:.5;cursor:default}
+.primary.block,.secondary.block{width:100%;margin-top:13px}.buttons .primary{flex:1}
+.lesson-controls{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 0;align-items:center}.lesson-controls .secondary{font-size:14px;padding:9px 11px;min-height:40px}
+.options{display:grid;gap:10px;margin-top:15px}.option{min-height:54px;width:100%;padding:13px 14px;background:white;border:1.5px solid #cdd8cf;border-radius:10px;text-align:left;color:var(--text);font-size:17px;font-weight:700;cursor:pointer}.option:hover:not(:disabled){background:#eaf3ea;border-color:var(--accent)}.option:disabled{cursor:default;opacity:.58}.option.correct{opacity:1;color:#265e3b;border-color:#388058;background:#e6f4e8}.option.wrong{opacity:1;color:#913b33;border-color:#b15c4f;background:#fae9e5}
+.feedback{margin-top:16px;border:1px solid #c9e2cd;padding:13px 14px;border-radius:10px;background:#eff7ef;font-size:16px;line-height:1.5}.feedback.bad{background:#fff1ec;border-color:#ebc8ba}.feedback strong{display:block;font-size:18px;margin-bottom:4px}
+.result{max-width:580px;text-align:center;margin:auto}.big-score{font-size:clamp(55px,12vw,80px);font-weight:700;color:var(--accent);margin:10px 0}.review{text-align:left;margin:18px 0}.review div{padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}.review strong{color:#a44337}
+.small{font-size:14px;color:var(--muted);margin:0 0 6px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #315b9c;outline-offset:3px}
+@media(max-width:680px){main{padding:15px 14px 25px}header{margin-bottom:14px}.intro{font-size:16px;margin-bottom:14px}.tabs{margin-bottom:14px}.layout{grid-template-columns:1fr;gap:12px}.card{padding:14px}.board-shell{max-width:365px;grid-template-columns:17px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 18px}.board-caption{margin-bottom:9px}.zone-count{margin-left:17px;font-size:15px}.legend{margin-left:17px;font-size:12px;gap:6px 12px}.piece.white{-webkit-text-stroke:1.05px #252c28}.track{margin-bottom:13px}p{font-size:16px}.options{gap:8px}.option{font-size:16px;min-height:48px}.buttons{margin-top:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Repères géométriques : une zone compacte, indépendante des pièces. */
+:root{--route:#ffc53d;--neighbor:#fff08a;--blocker:#f5a1a0;--focus:#1558b5}
+.zone-count{background:#fffaf0;border:1px solid #d5b04a;border-left:5px solid #d5a300;color:#3e3014;padding:10px 12px}
+.zone-count .zone-heading{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:16px}
+.zone-count .zone-target{color:#1558b5;font-weight:800}
+.zone-count .zone-detail{display:block;color:#463d23;font-size:14px;line-height:1.45;margin-top:5px}
+.zone-count .zone-detail strong{font-weight:800}
+.zone-count .zone-result{display:block;font-size:14px;margin-top:6px;padding-top:6px;border-top:1px solid #e6d9af;font-weight:700}
+.zone-count .zone-result.good{color:#22613d}.zone-count .zone-result.bad{color:#a12727}
+.board.has-zone .sq:not(.zone):not(.target){background:#e8e9e4}
+.board.has-zone .sq.dark:not(.zone):not(.target){background:#99a59a}
+.board.has-zone .sq.candidate:not(.target){box-shadow:inset 0 0 0 3px #315b9c}
+.sq.zone{background:var(--neighbor);box-shadow:inset 0 0 0 1px #b58b2a;animation:none}
+.sq.zone.route{background:var(--route)}
+.sq.zone::before{border-color:#513900;z-index:4}
+.sq.zone.blocker{background:var(--blocker);box-shadow:inset 0 0 0 3px #a32626}
+.sq.target{background:#b9dafd;box-shadow:inset 0 0 0 4px var(--focus)}
+.sq.passed{box-shadow:inset 0 0 0 4px var(--focus),inset 0 0 0 7px #16804a}
+.sq.notpassed{box-shadow:inset 0 0 0 4px var(--focus),inset 0 0 0 7px #b6443e}
+.zone-coordinate,.target-coordinate{position:absolute;left:5px;bottom:3px;font-size:clamp(10px,2.7cqw,14px);line-height:1;font-weight:800;color:#523d00;z-index:3;pointer-events:none}
+.target-coordinate{color:#174a91}
+.target-direction{position:absolute;right:4px;top:3px;color:#1558b5;font-weight:900;font-size:clamp(15px,4cqw,24px);line-height:1;z-index:3;pointer-events:none}
+.blocker-mark{position:absolute;top:3px;right:4px;color:#9e2020;font-weight:900;font-size:clamp(13px,3.8cqw,20px);line-height:1;z-index:3;pointer-events:none}
+.other-piece{position:absolute;top:2px;right:3px;color:#1c603e;background:#fff;border-radius:4px;padding:1px 3px;font-size:clamp(9px,2.4cqw,12px);font-weight:bold;z-index:2;pointer-events:none}
+.files .axis-zone,.ranks .axis-zone{background:#fff08a;color:#533b00;border-radius:3px;padding:2px 0}
+.files .axis-target,.ranks .axis-target{background:#c9e2ff;color:#154a93;border-radius:3px;padding:2px 0}
+.legend{gap:7px 12px}.legend .swatch{width:18px;height:18px}.swatch.target{background:#b9dafd}
+.legend-note{flex-basis:100%;font-weight:700;color:#35463b}
+@media(max-width:680px){.zone-count .zone-heading{font-size:15px}.zone-count .zone-detail,.zone-count .zone-result{font-size:13px}.zone-coordinate,.target-coordinate{left:3px;bottom:2px}.target-direction{right:3px;top:2px}.other-piece{padding:1px 2px}}
+
+/* Une seule couleur pour la surface à vérifier. */
+:root{--route:#ffdf41;--neighbor:#ffdf41}
+.sq.zone,.sq.zone.route{background:#ffdf41}
+.sq.zone.blocker{background:var(--blocker)}
+.zone-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 10px 20px}
+.zone-step{border:1px solid #d5dad3;border-radius:8px;background:#fff;color:#35463b;min-height:44px;padding:8px 3px;font-size:14px;font-weight:700;cursor:pointer}
+.zone-step[aria-pressed="true"]{background:#e2edfa;border:2px solid #1558b5;color:#16498a}
+.lesson-simple{font-size:17px;font-weight:700}
+#lessonZone .zone-heading{justify-content:flex-start;gap:12px}
+#lessonZone .zone-detail{font-size:16px;font-weight:700;color:#443200}
+#lessonZone .zone-result{display:none}
+#lessonRule{font-weight:bold;font-size:17px}
+@media(max-width:680px){.zone-steps{margin-left:17px}.zone-step{font-size:13px}#lessonZone .zone-detail{font-size:14px}}
+
+.definition{background:#fff;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:11px;padding:12px 16px;margin-bottom:16px}
+.definition h2{font-size:20px;margin:0 0 7px}
+.definition p{font-size:16px;line-height:1.45;margin:0 0 5px}
+.definition p:last-child{margin-bottom:0}
+
+.exercise-menu{margin:0 0 16px}
+.exercise-menu .small{font-size:14px;color:#46534a;margin-bottom:8px}
+.exercise-picker{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.exercise-picker button{min-width:0;min-height:44px;background:white;border:1px solid #cdd8cf;border-radius:8px;color:#315b41;font-size:17px;font-weight:bold;cursor:pointer}
+.exercise-picker button.good{background:#e5f4e9;color:#22613d;border-color:#76b88b}
+.exercise-picker button.bad{background:#fae3e1;color:#a33931;border-color:#d9948f}
+.exercise-picker button.current{outline:2px solid #1558b5;outline-offset:1px;border-color:#1558b5}
+.exercise-picker button:hover{border-color:#1558b5;background:#e8effb}
+@media(max-width:680px){.exercise-picker{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><span aria-hidden="true">♞</span> Échecs Déclic</div><a class="home" href="index.html">← Menu</a></header>
+<h1>Le pion passé</h1>
+<p class="intro">Aucun pion adverse dans la zone jaune = pion passé.</p>
+<nav class="tabs" aria-label="Leçon et exercices"><button class="tab" id="lessonTab" aria-selected="true">Leçon animée</button><button class="tab" id="quizTab" aria-selected="false">10 exercices</button></nav>
+<section id="lesson">
+  <div class="definition">
+    <h2>Comment définir la zone d’un pion passé ?</h2>
+    <p>La zone comprend <strong>toutes les cases devant le pion, sur sa colonne et les deux colonnes voisines</strong> (une seule colonne voisine si le pion est sur un bord).</p>
+    <p>Pour un pion blanc, la zone est au-dessus de lui ; pour un pion noir, elle est en dessous. On s’arrête avant la dernière rangée, celle de la promotion.</p>
+    <p><strong>Si aucun pion adverse ne se trouve dans cette zone, le pion est passé.</strong> Les autres pièces ne comptent pas.</p>
+  </div>
+  <div class="progress"><span id="lessonCount"></span><span id="lessonTopic"></span></div><div class="track"><div class="bar" id="lessonBar"></div></div>
+  <div class="layout">
+    <div class="card"><div class="board-caption" id="lessonCaption"></div><div class="zone-steps" id="zoneSteps" aria-label="Construire la zone"><button class="zone-step" id="zoneStep0" aria-pressed="false">1. Le pion</button><button class="zone-step" id="zoneStep1" aria-pressed="false">2. Devant lui</button><button class="zone-step" id="zoneStep2" aria-pressed="true">3. Toute la zone</button></div><div class="zone-count" id="lessonZone" role="status"></div><div class="board-shell"><div class="ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div class="board" id="lessonBoard" role="group" aria-label="Échiquier de la leçon"></div><div class="files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div></div><div id="lessonLegend" class="legend"><span><i class="swatch target"></i> Pion étudié</span><span><i class="swatch route"></i> Zone à vérifier</span><span><i class="swatch blocker"></i> Pion adverse dans la zone</span><span class="legend-note">Seuls les pions adverses dans le jaune comptent.</span></div><div class="lesson-controls"><button class="secondary" id="toggleColors">Masquer les couleurs</button><button class="secondary" id="animate" hidden>▶ Animer la promotion</button></div></div>
+    <div class="card"><span class="badge" id="lessonBadge"></span><h2 id="lessonTitle"></h2><p id="lessonText"></p><div class="callout" id="lessonRule"></div><div class="buttons"><button class="secondary" id="prevLesson">← Précédent</button><button class="primary" id="nextLesson">Exemple suivant →</button></div><button class="secondary block" id="startFromLesson">Commencer les exercices</button></div>
+  </div>
+</section>
+<section id="quiz" hidden>
+  <div class="exercise-menu"><p class="small"><strong>Choisis ton exercice :</strong> clique sur un numéro pour le faire ou le refaire.</p><div class="exercise-picker" id="quizPicker" aria-label="Choisir un exercice"></div></div>
+  <div class="progress"><span id="questionCount"></span><span id="score"></span></div><div class="track"><div class="bar" id="quizBar"></div></div>
+  <div class="layout">
+    <div class="card"><div class="board-caption" id="questionCaption"></div><div class="zone-count" id="quizZone"></div><div class="board-shell"><div class="ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div class="board" id="quizBoard" role="group" aria-label="Échiquier de l'exercice"></div><div class="files" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div></div><div id="quizLegend" class="legend" hidden><span><i class="swatch target"></i> Pion étudié</span><span><i class="swatch route"></i> Zone à vérifier</span><span><i class="swatch blocker"></i> Pion adverse (correction)</span><span class="legend-note">Seuls les pions adverses à l’intérieur du contour comptent.</span></div></div>
+    <div class="card"><h2 id="questionTitle"></h2><p id="questionHint" class="small"></p><div class="options" id="options"></div><button class="primary block" id="validatePawn" hidden disabled>Valider ce pion</button><div class="feedback" id="feedback" role="status" hidden></div><button class="primary block" id="nextQuestion" hidden>Question suivante →</button></div>
+  </div>
+</section>
+<section class="card result" id="result" hidden><h2>Entraînement terminé !</h2><div class="big-score" id="finalScore"></div><p id="finalMessage"></p><div class="review" id="review"></div><div class="exercise-menu"><p class="small"><strong>Refaire un exercice au choix</strong></p><div class="exercise-picker" id="resultPicker" aria-label="Choisir un exercice à refaire"></div></div><button class="primary block" id="restart">Recommencer les exercices</button><button class="secondary block" id="returnLesson">Revoir la leçon</button></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const files="abcdefgh";
+const glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎"};
+const pieceNames={k:"roi",q:"dame",r:"tour",b:"fou",n:"cavalier",p:"pion"};
+const white=(p)=>p===p.toUpperCase();
+const kings=(p={})=>({h1:"K",a8:"k",...p});
+const blackKings=(p={})=>({h1:"K",g8:"k",...p});
+const sq=(f,r)=>files[f]+r;
+const coordinate=(s)=>({f:files.indexOf(s[0]),r:Number(s[1])});
+function analysis(board,target){
+ const {f,r}=coordinate(target);const p=board[target];if(p!=="P"&&p!=="p")throw Error("Le pion étudié est absent.");
+ const isWhite=white(p),dir=isWhite?1:-1,enemy=isWhite?"p":"P",route=[],neighbor=[],blockers=[],zone=[];
+ const cols=[f-1,f,f+1].filter(ff=>ff>=0&&ff<8);
+ let rows=0;
+ // An opposing pawn cannot occupy the first or eighth rank; promotion is not part of this test.
+ for(let rr=r+dir;rr>=2&&rr<=7;rr+=dir){
+  rows++;
+  for(const ff of cols){const name=sq(ff,rr);zone.push(name);(ff===f?route:neighbor).push(name);if(board[name]===enemy)blockers.push(name)}
+ }
+ return {route,neighbor,zone,cols:cols.length,rows,blockers,passed:blockers.length===0};
+}
+function zoneText(id,board,target,{visible=true,corrected=false}={}){
+ const el=$(id);el.hidden=!visible;
+ if(!visible)return;
+ el.replaceChildren();
+ if(!target){el.textContent="Clique sur un pion encadré en bleu pour voir sa zone à vérifier.";return;}
+ if(board[target]!=="P"&&board[target]!=="p"){el.textContent="Promotion : le pion est devenu une dame !";return;}
+ const z=analysis(board,target),n=z.zone.length,{f,r}=coordinate(target),isWhite=white(board[target]);
+ const head=document.createElement("div");head.className="zone-heading";
+ const label=document.createElement("span");label.className="zone-target";label.textContent="Pion "+(isWhite?"blanc":"noir")+" "+target+" "+(isWhite?"↑":"↓");
+ const count=document.createElement("span");count.textContent=n+" case"+(n===1?"":"s")+" à vérifier";
+ head.append(label,count);el.append(head);
+ const detail=document.createElement("div");detail.className="zone-detail";
+ const cols=[f-1,f,f+1].filter(ff=>ff>=0&&ff<8).map(ff=>files[ff].toUpperCase());
+ const rows=[...new Set(z.zone.map(name=>Number(name[1])))];
+ if(n===0){detail.textContent="Aucune rangée devant le pion où un pion adverse peut se trouver. La dernière rangée est celle de promotion.";}
+ else {
+  const c=document.createElement("strong");c.textContent=cols.join(" · ");
+  const rr=document.createElement("strong");rr.textContent=rows.join(" · ");
+  detail.append("Colonnes ",c," ; rangées ",rr,document.createElement("br"),z.cols+" colonnes × "+z.rows+" rangée"+(z.rows===1?"":"s")+" = "+n+" cases, uniquement "+(isWhite?"au-dessus":"au-dessous")+" du pion.");
+ }
+ el.append(detail);
+ if(corrected){const result=document.createElement("div");result.className="zone-result "+(z.passed?"good":"bad");result.textContent=z.passed?"0 pion adverse dans la zone → pion passé.":z.blockers.length+" pion"+(z.blockers.length===1?"":"s")+" adverse"+(z.blockers.length===1?"":"s")+" ("+z.blockers.join(", ")+") → pas un pion passé.";el.append(result);}
+}
+const lessons=[
+ {title:"Pion e4 : les 9 cases",topic:"La règle des trois colonnes",board:kings({e4:"P"}),target:"e4",badge:"Pion passé",text:"Le pion est en e4. Clique sur 1, 2 puis 3 pour construire le rectangle jaune.",rule:"Sa colonne + celle de gauche + celle de droite. Seulement devant le pion. On s’arrête avant la dernière rangée.",caption:"Les Blancs avancent vers la 8e rangée ↑"},
+ {title:"Pion e5 : les 6 cases",topic:"La zone rétrécit",board:kings({e5:"P"}),target:"e5",badge:"Pion passé",text:"Le pion avance : la zone devient plus petite.",rule:"Ici, 6 cases jaunes.",caption:"Les Blancs avancent vers la 8e rangée ↑"},
+ {title:"Pion e6 : les 3 cases",topic:"Presque à la promotion",board:kings({e6:"P"}),target:"e6",badge:"Pion passé",text:"Le pion est presque arrivé.",rule:"Ici, 3 cases jaunes.",caption:"Les Blancs avancent vers la 8e rangée ↑"},
+ {title:"Un pion adverse juste devant",topic:"Même colonne",board:kings({e4:"P",e6:"p",h6:"p"}),target:"e4",badge:"Pas un pion passé",text:"Un pion noir est dans la zone jaune, en e6.",rule:"Un pion adverse dans la zone = pas un pion passé.",caption:"Les Blancs avancent vers la 8e rangée ↑"},
+ {title:"Un pion sur une colonne voisine",topic:"Les prises en diagonale",board:kings({e4:"P",d6:"p",h6:"p"}),target:"e4",badge:"Pas un pion passé",text:"Le pion noir d6 est aussi dans la zone, sur la colonne de gauche.",rule:"Un pion adverse à gauche ou à droite dans le jaune compte aussi.",caption:"Les Blancs avancent vers la 8e rangée ↑"},
+ {title:"Si le pion adverse est derrière",topic:"Le sens de marche",board:kings({e5:"P",d3:"p",h6:"p"}),target:"e5",badge:"Pion passé",text:"Le pion noir d3 est derrière le pion blanc. Il est hors de la zone jaune.",rule:"Derrière le pion ou sur sa rangée : on ne vérifie pas.",caption:"Les Blancs avancent vers la 8e rangée ↑"},
+ {title:"Les Noirs : la zone est en dessous",topic:"Pion noir passé",board:{a1:"K",g8:"k",c4:"p",f2:"P",b6:"P"},target:"c4",badge:"Pion passé",text:"Pour les Noirs, devant veut dire vers le bas.",rule:"La zone jaune est sous le pion noir. On s’arrête avant la rangée 1.",caption:"Les Noirs avancent vers la 1re rangée ↓"},
+ {title:"Sur le bord : seulement deux colonnes",topic:"Pion de la colonne A",board:{h1:"K",h8:"k",a4:"P"},target:"a4",badge:"Pion passé",text:"Sur le bord, le pion n’a qu’une colonne voisine.",rule:"Ici, seulement 2 colonnes : A et B.",caption:"Les Blancs avancent vers la 8e rangée ↑"},
+ {title:"Et si le roi est dans la zone ?",topic:"Seuls les pions adverses comptent",board:{h1:"K",d7:"k",e5:"P"},target:"e5",badge:"Pion passé",text:"Le roi noir est dans le jaune, mais ce n’est pas un pion.",rule:"Seuls les pions adverses comptent. Les autres pièces peuvent empêcher la promotion, mais pas le statut de pion passé.",caption:"Les Blancs avancent vers la 8e rangée ↑"},
+ {title:"La récompense : la promotion",topic:"À quoi sert un pion passé ?",board:kings({e6:"P"}),target:"e6",badge:"Pion passé",text:"Le pion avance jusqu’à la dernière rangée et se transforme en dame.",rule:"Dernière rangée : promotion ! Ici, les coups noirs sont omis.",caption:"Exemple de promotion vers la 8e rangée ↑",promotion:true}
+];
+const questions=[
+ {type:"yesno",board:kings({e3:"P",d3:"p",g6:"p"}),target:"e3",side:"w",answer:"yes",prompt:"Le pion blanc e3 est-il déjà passé ?",explain:"Oui ! Même en e3, un pion peut être passé. La zone contient 12 cases : les colonnes D, E et F, sur les rangées 4, 5, 6 et 7. Le pion noir d3 est sur la même rangée et g6 est trop éloigné. Aucun pion noir dans la zone."},
+ {type:"yesno",board:kings({d4:"P",d6:"p",h7:"p"}),target:"d4",side:"w",answer:"no",prompt:"Le pion blanc d4 est-il passé ?",explain:"Non. Le pion noir d6 se trouve devant lui sur la même colonne."},
+ {type:"yesno",board:kings({e5:"P",f6:"p",a7:"p"}),target:"e5",side:"w",answer:"no",prompt:"Le pion blanc e5 est-il passé ?",explain:"Non. Le pion noir f6 se trouve devant lui sur une colonne voisine."},
+ {type:"yesno",board:kings({d5:"P",c3:"p",f7:"p"}),target:"d5",side:"w",answer:"yes",prompt:"Le pion blanc d5 est-il passé ?",explain:"Oui. Le pion noir c3 est derrière lui, et f7 se trouve à deux colonnes de distance."},
+ {type:"yesno",board:blackKings({c5:"p",b3:"P",h3:"P"}),target:"c5",side:"b",answer:"no",prompt:"Le pion noir c5 est-il passé ?",explain:"Non. Le pion blanc b3 est devant le pion noir, sur une colonne voisine."},
+ {type:"yesno",board:blackKings({f4:"p",g5:"P",b2:"P"}),target:"f4",side:"b",answer:"yes",prompt:"Le pion noir f4 est-il passé ?",explain:"Oui. Le pion blanc g5 se situe derrière lui, et b2 est trop éloigné."},
+ {type:"select",board:kings({b4:"P",d4:"P",g4:"P",a6:"p",d6:"p",h3:"p"}),candidates:["b4","d4","g4"],side:"w",answer:"g4",prompt:"Quel pion blanc est passé ?",explain:"Le pion g4. Le pion h3 est derrière lui. Le pion b4 a un pion noir devant en a6 et le pion d4 est gêné par d6."},
+ {type:"select",board:{a1:"K",g8:"k",b5:"p",e5:"p",g4:"p",a3:"P",e3:"P",h5:"P"},candidates:["b5","e5","g4"],side:"b",answer:"g4",prompt:"Quel pion noir est passé ?",explain:"Le pion g4. Le pion blanc h5 est derrière lui. Les pions blancs a3 et e3 empêchent respectivement b5 et e5 d’être passés."},
+ {type:"yesno",board:kings({e5:"P",e7:"r",g6:"p",d3:"p"}),target:"e5",side:"w",answer:"yes",prompt:"Le pion blanc e5 est-il passé malgré la tour noire e7 ?",explain:"Oui ! La tour peut l’arrêter, mais seul un pion adverse devant sur les trois colonnes concernées peut l’empêcher d’être un pion passé."},
+ {type:"move",board:kings({e5:"P",d6:"p",f7:"p"}),target:"e5",side:"w",answer:"d6",candidates:["e6","d6"],prompt:"Quel coup permet au pion blanc e5 de devenir un pion passé ?",explain:"La prise e5 × d6. Une fois en d6, il n’y a plus de pion adverse devant le pion sur les colonnes C, D ou E. En e6, le pion noir f7 l’empêche encore d’être passé."}
+];
+function changedBoard(board,from,to){const next={...board};next[to]=next[from];delete next[from];return next}
+function addArrow(boardEl,from,to){
+ const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg");s.setAttribute("class","move-overlay");s.setAttribute("viewBox","0 0 800 800");s.setAttribute("aria-hidden","true");const a=coordinate(from),b=coordinate(to),x1=a.f*100+50,y1=(8-a.r)*100+50,x2=b.f*100+50,y2=(8-b.r)*100+50;
+ const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,end={x:x2-ux*32,y:y2-uy*32},base={x:end.x-ux*26,y:end.y-uy*26};
+ const line=document.createElementNS(ns,"line");for(const [k,v] of Object.entries({x1,y1,x2:base.x,y2:base.y,stroke:"#c57508","stroke-width":12,"stroke-linecap":"round"}))line.setAttribute(k,v);s.append(line);
+ const tip=document.createElementNS(ns,"polygon");tip.setAttribute("fill","#c57508");tip.setAttribute("points",end.x+","+end.y+" "+(base.x-uy*15)+","+(base.y+ux*15)+" "+(base.x+uy*15)+","+(base.y-ux*15));s.append(tip);boardEl.append(s);
+}
+function drawBoard(id,board,{target=null,candidates=[],colors=false,reveal=false,markBlockers=false,promotion=false,arrow=null,click=null,zoneStage=2}={}){
+ const el=$(id);el.replaceChildren();let zone=target&&(board[target]==="P"||board[target]==="p")?analysis(board,target):null;
+ const visibleZone=zone?(zoneStage===0?[]:zoneStage===1?zone.route:zone.zone):[];
+ el.classList.toggle("has-zone",!!(colors&&zone));
+ const shell=el.parentElement;
+ for(const [selector,axis] of [[".files span",0],[".ranks span",1]])shell.querySelectorAll(selector).forEach(label=>{
+  const value=label.textContent.toLowerCase();
+  label.classList.toggle("axis-zone",!!(colors&&zone&&visibleZone.some(s=>s[axis]===value)));
+  label.classList.toggle("axis-target",!!(target&&target[axis]===value&&(!colors||!zone||axis===1)));
+ });
+ for(let r=8;r>=1;r--)for(let f=0;f<8;f++){
+  const name=sq(f,r),p=board[name],interactive=click&&candidates.includes(name),cell=document.createElement(interactive?"button":"div");
+  let cls="sq "+((8-r+f)%2===0?"light":"dark");
+  const inZone=colors&&zone&&visibleZone.includes(name);
+  if(inZone){cls+=" zone "+(zone.route.includes(name)?"route":"neighbor");if((markBlockers||reveal)&&zone.blockers.includes(name))cls+=" blocker";}
+  if(name===target)cls+=" target";else if(candidates.includes(name))cls+=" candidate";
+  if(reveal&&zone&&name===target)cls+=zone.passed?" passed":" notpassed";
+  if(promotion&&name===(target&&board[target]==="p"?target[0]+"1":"e8"))cls+=" promotion";
+  cell.className=cls+(interactive?" clickable":"");cell.dataset.square=name;
+  if(inZone){
+   cell.style.setProperty("--delay",Math.min(150,Math.abs(Number(name[1])-Number(target[1]))*25)+"ms");
+   for(const [prop,ff,rr] of [["--zt",f,r+1],["--zb",f,r-1],["--zl",f-1,r],["--zr",f+1,r]])if(ff<0||ff>7||rr<1||rr>8||!visibleZone.includes(sq(ff,rr)))cell.style.setProperty(prop,"4px");
+   const coord=document.createElement("span");coord.className="zone-coordinate";coord.textContent=name;coord.setAttribute("aria-hidden","true");cell.append(coord);
+   if((markBlockers||reveal)&&zone.blockers.includes(name)){const mark=document.createElement("span");mark.className="blocker-mark";mark.textContent="!";mark.setAttribute("aria-hidden","true");cell.append(mark);}
+   else if((markBlockers||reveal)&&p&&p.toLowerCase()!=="p"){const mark=document.createElement("span");mark.className="other-piece";mark.textContent="≠ pion";mark.setAttribute("aria-hidden","true");cell.append(mark);}
+  }
+  if(name===target&&zone){
+   const coord=document.createElement("span");coord.className="target-coordinate";coord.textContent=name;coord.setAttribute("aria-hidden","true");cell.append(coord);
+   const direction=document.createElement("span");direction.className="target-direction";direction.textContent=white(p)?"↑":"↓";direction.setAttribute("aria-hidden","true");cell.append(direction);
+
+  }
+  cell.setAttribute("aria-label",name+(p?", "+pieceNames[p.toLowerCase()]+" "+(white(p)?"blanc":"noir"):" vide")+(name===target?", pion ou pièce étudiée":"")+(inZone?", dans la zone à vérifier":""));
+  if(interactive){cell.type="button";cell.onclick=()=>click(name)}else cell.setAttribute("role","img");
+  if(p){const span=document.createElement("span");span.className="piece "+(white(p)?"white":"black");span.textContent=glyph[p.toLowerCase()];span.setAttribute("aria-hidden","true");cell.append(span)}
+  el.append(cell);
+ }
+ if(arrow)addArrow(el,...arrow);
+}
+let lessonIndex=0,showColors=true,promoTimers=[],promoStage=0,lessonZoneStage=2;
+function simpleLessonZone(board,target,stage=2){
+ const el=$("lessonZone");el.hidden=!showColors;el.replaceChildren();if(!showColors)return;
+ if(!board[target]||board[target].toLowerCase()!=="p"){el.textContent="Le pion est devenu une dame !";return;}
+ const z=analysis(board,target),direction=white(board[target])?"vers le haut ↑":"vers le bas ↓";
+ const header=document.createElement("div");header.className="zone-detail lesson-simple";
+ if(stage===0){header.textContent="Repère le pion bleu "+target+" et sa flèche."}
+ else if(stage===1){header.textContent="Regarde droit devant lui, "+direction+"."}
+ else if(z.zone.length===0){header.textContent="0 case à vérifier : la prochaine rangée est celle de promotion."}
+ else{header.textContent="Zone à vérifier : "+z.zone.length+" cases jaunes."}
+ el.append(header);
+}
+function showLessonZone(){
+ const L=lessons[lessonIndex];if(L.promotion){promotionFrame(promoStage);return}
+ drawBoard("lessonBoard",L.board,{target:L.target,colors:showColors,markBlockers:lessonZoneStage===2,zoneStage:lessonZoneStage});
+ simpleLessonZone(L.board,L.target,lessonZoneStage);
+ $("lessonBadge").hidden=lessonZoneStage!==2;
+ $("lessonLegend").hidden=!showColors;
+ for(let i=0;i<3;i++)$("zoneStep"+i).setAttribute("aria-pressed",String(i===lessonZoneStage));
+}
+for(let i=0;i<3;i++)$("zoneStep"+i).onclick=()=>{lessonZoneStage=i;showColors=true;$("toggleColors").textContent="Masquer les couleurs";showLessonZone()};
+function cancelPromotion(){promoTimers.forEach(clearTimeout);promoTimers=[];promoStage=0;$("animate").disabled=false;$("animate").textContent="▶ Animer la promotion"}
+function promotionFrame(stage){
+ const L=lessons[lessonIndex];if(!L.promotion)return;
+ promoStage=stage;let board={...L.board},target=L.target,arrow=null;
+ if(stage>=1){board=changedBoard(board,"e6","e7");target="e7";arrow=["e6","e7"]}
+ if(stage>=2){board=changedBoard(board,"e7","e8");board.e8="Q";target="e8";arrow=["e7","e8"]}
+ drawBoard("lessonBoard",board,{target,colors:showColors,reveal:stage<2,markBlockers:true,promotion:true,arrow});simpleLessonZone(board,target);
+ $("lessonCaption").textContent=stage===2?"Promotion ! Le pion devient une dame.":stage===1?"Le pion avance en e7.":L.caption;
+}
+function renderLesson(){
+ cancelPromotion();const L=lessons[lessonIndex],a=analysis(L.board,L.target);
+ $("lessonCount").textContent="Exemple "+(lessonIndex+1)+" / "+lessons.length;$("lessonTopic").textContent=L.topic;$("lessonBar").style.width=(lessonIndex+1)/lessons.length*100+"%";
+ $("lessonTitle").textContent=L.title;$("lessonText").textContent=L.text;$("lessonRule").textContent=L.rule;$("lessonBadge").textContent=L.badge;$("lessonBadge").className="badge"+(a.passed?"":" no");$("lessonCaption").textContent=L.caption;
+ lessonZoneStage=2;$("zoneSteps").hidden=!!L.promotion;$("lessonBadge").hidden=false;showLessonZone();if(L.promotion)promotionFrame(0);
+ $("lessonLegend").hidden=!showColors;$("toggleColors").textContent=showColors?"Masquer les couleurs":"Afficher les couleurs";
+ $("animate").hidden=!L.promotion;$("prevLesson").disabled=lessonIndex===0;$("nextLesson").textContent=lessonIndex===lessons.length-1?"Passer aux exercices →":"Exemple suivant →";
+ $("startFromLesson").hidden=lessonIndex===lessons.length-1;
+}
+$("prevLesson").onclick=()=>{if(lessonIndex>0){lessonIndex--;showColors=true;renderLesson()}};
+$("nextLesson").onclick=()=>{if(lessonIndex===lessons.length-1){switchTab("quiz");return}lessonIndex++;showColors=true;renderLesson()};
+$("toggleColors").onclick=()=>{showColors=!showColors;showLessonZone();$("lessonLegend").hidden=!showColors;$("toggleColors").textContent=showColors?"Masquer les couleurs":"Afficher les couleurs"};
+$("animate").onclick=()=>{cancelPromotion();promotionFrame(0);$("animate").disabled=true;$("animate").textContent="Animation en cours…";promoTimers.push(setTimeout(()=>promotionFrame(1),650),setTimeout(()=>{promotionFrame(2);$("animate").disabled=false;$("animate").textContent="↻ Rejouer la promotion";promoTimers=[]},1500))};
+let index=0,score=0,answers=[],locked=false,finished=false,selectedPawn=null;
+function options(q){
+ if(q.type==="yesno")return [{value:"yes",label:"Oui, c’est un pion passé"},{value:"no",label:"Non, ce n’est pas un pion passé"}];
+ if(q.type==="select")return q.candidates.map(s=>({value:s,label:"Pion "+s}));
+ return [{value:"e6",label:"Avancer le pion en e6"},{value:"d6",label:"Prendre le pion noir en d6"}];
+}
+function answeredCount(){return answers.filter(Boolean).length}
+function nextUnanswered(){for(let step=1;step<=questions.length;step++){const i=(index+step)%questions.length;if(!answers[i])return i;}return -1;}
+function openQuestion(i){if(i<0||i>=questions.length)return;index=i;finished=false;renderQuestion();switchTab("quiz");if(window.innerWidth<=680)window.scrollTo(0,0)}
+function renderPicker(id,current){
+ const picker=$(id);picker.replaceChildren();
+ for(let i=0;i<questions.length;i++){
+  const b=document.createElement("button"),a=answers[i];b.type="button";b.textContent=String(i+1);b.className=(a?(a.correct?"good":"bad"):"")+(current===i?" current":"");
+  b.setAttribute("aria-label","Exercice "+(i+1)+(a?(a.correct?", réussi":", à retravailler"):""));
+  if(current===i)b.setAttribute("aria-current","true");b.onclick=()=>openQuestion(i);picker.append(b);
+ }
+}
+function quizProgress(){
+ score=answers.filter(a=>a&&a.correct).length;
+ $("questionCount").textContent="Question "+(index+1)+" / "+questions.length;
+ $("score").textContent="Score : "+score+" / "+questions.length;
+ $("quizBar").style.width=answeredCount()/questions.length*100+"%";
+ renderPicker("quizPicker",index);
+}
+function renderQuestion(){
+ const q=questions[index];locked=false;selectedPawn=null;quizProgress();$("questionTitle").textContent=q.prompt;$("questionCaption").textContent=q.side==="w"?"Pions blancs : vers le haut ↑":"Pions noirs : vers le bas ↓";$("questionHint").textContent=q.type==="select"?"Clique sur un pion pour afficher son rectangle jaune. Compare les zones, puis valide ton choix.":q.type==="move"?"Choisis le coup qui crée un pion passé.":"Repère le pion bleu et sa flèche. Dans le contour jaune, cherche seulement les pions de la couleur adverse. Ignore toutes les autres pièces.";
+ drawBoard("quizBoard",q.board,{target:q.target,candidates:q.type==="select"?q.candidates:[],colors:q.type!=="select",click:q.type==="select"?previewPawn:null});zoneText("quizZone",q.board,q.target);$("quizLegend").hidden=false;
+ $("options").replaceChildren();for(const op of options(q)){const b=document.createElement("button");b.type="button";b.className="option";b.dataset.value=op.value;b.textContent=op.label;b.onclick=()=>q.type==="select"?previewPawn(op.value):choose(op.value);$("options").append(b)}
+ $("validatePawn").hidden=q.type!=="select";$("validatePawn").disabled=true;
+ $("feedback").hidden=true;$("nextQuestion").hidden=true;
+}
+function previewPawn(value){
+ const q=questions[index];if(locked||q.type!=="select"||!q.candidates.includes(value))return;
+ selectedPawn=value;
+ drawBoard("quizBoard",q.board,{target:value,candidates:q.candidates,colors:true,click:previewPawn});
+ zoneText("quizZone",q.board,value);
+ Array.from($("options").children).forEach(b=>{b.className="option"+(b.dataset.value===value?" selected":"");b.setAttribute("aria-pressed",String(b.dataset.value===value))});
+ $("validatePawn").disabled=false;
+}
+$("validatePawn").onclick=()=>{if(selectedPawn)choose(selectedPawn)};
+function choose(value){
+ if(locked)return;const q=questions[index];if(!options(q).some(o=>o.value===value))return;
+ locked=true;$("validatePawn").hidden=true;const correct=value===q.answer;answers[index]={correct,value,question:q};quizProgress();
+ Array.from($("options").children).forEach(b=>{b.disabled=true;if(b.dataset.value===q.answer)b.classList.add("correct");else if(b.dataset.value===value)b.classList.add("wrong")});
+ let board=q.board,target=q.target,arrow=null;
+ if(q.type==="select")target=q.answer;
+ if(q.type==="move"){board=changedBoard(q.board,q.target,q.answer);target=q.answer;arrow=[q.target,q.answer]}
+ drawBoard("quizBoard",board,{target,colors:true,reveal:true,arrow});zoneText("quizZone",board,target,{corrected:true});$("quizLegend").hidden=false;
+ const f=$("feedback");f.className="feedback"+(correct?"":" bad");f.replaceChildren();const strong=document.createElement("strong");strong.textContent=correct?"Bonne réponse !":"À retenir";f.append(strong,document.createTextNode(q.explain));f.hidden=false;$("nextQuestion").textContent=answeredCount()===questions.length?"Voir mon résultat →":"Exercice suivant →";$("nextQuestion").hidden=false;
+}
+function finish(){
+ finished=true;renderPicker("resultPicker",-1);$("quiz").hidden=true;$("result").hidden=false;$("finalScore").textContent=score+" / "+questions.length;$("finalMessage").textContent=score===questions.length?"Bravo ! Tu sais reconnaître un pion passé chez les Blancs comme chez les Noirs.":score>=Math.ceil(questions.length*0.7)?"Très bien ! Relis les corrections ci-dessous pour consolider tes connaissances.":"Relis la leçon : n’oublie pas les deux colonnes voisines et le sens de marche.";
+ $("review").replaceChildren();answers.forEach((a,i)=>{if(a&&!a.correct){const d=document.createElement("div"),s=document.createElement("strong");s.textContent="Question "+(i+1)+" : ";d.append(s,document.createTextNode(a.question.explain));$("review").append(d)}});
+}
+$("nextQuestion").onclick=()=>{if(!locked)return;const next=nextUnanswered();if(next===-1){finish();return;}openQuestion(next)};
+function switchTab(which){
+ const le=which==="lesson";if(!le)cancelPromotion();$("lessonTab").setAttribute("aria-selected",String(le));$("quizTab").setAttribute("aria-selected",String(!le));$("lesson").hidden=!le;$("quiz").hidden=le||finished;$("result").hidden=le||!finished;
+ if(le&&lessons[lessonIndex].promotion)renderLesson();
+}
+$("lessonTab").onclick=()=>switchTab("lesson");$("quizTab").onclick=()=>switchTab("quiz");$("startFromLesson").onclick=()=>switchTab("quiz");$("returnLesson").onclick=()=>{lessonIndex=0;showColors=true;renderLesson();switchTab("lesson")};
+$("restart").onclick=()=>{index=0;score=0;answers=[];locked=false;finished=false;renderQuestion();switchTab("quiz");window.scrollTo(0,0)};
+renderLesson();renderQuestion();
+</script>
+</body>
+</html>
