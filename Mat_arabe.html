@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le mat arabe — 10 exercices</title>
+<style>
+:root{color-scheme:light;--text:#263127;--green:#365b42;--bg:#f4f6f1;--line:#dce4da;--light:#f0eddb;--dark:#85a16a;--blue:#b9dafd;--yellow:#ffdf41;--red:#f0a49d}
+*{box-sizing:border-box}body{margin:0;color:var(--text);background:var(--bg);font:17px Arial,Helvetica,sans-serif;line-height:1.45}main{max-width:1000px;margin:auto;padding:20px 16px 32px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}.brand{font-weight:bold;font-size:15px;color:var(--green)}.brand span{font-size:26px;vertical-align:middle}.home{color:var(--green);font-weight:bold;font-size:14px;text-decoration:none}h1{font-size:clamp(30px,5vw,41px);line-height:1.12;margin:0 0 8px}h2{font-size:23px;margin:0 0 12px;line-height:1.2}p{margin:0 0 12px}.intro{color:#516359}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid #c7d7c8;background:#e6ede5;border-radius:12px;margin:17px 0;max-width:440px}.tab{border:0;border-radius:8px;padding:11px 8px;color:var(--green);background:transparent;font:700 16px Arial;cursor:pointer}.tab[aria-selected=true]{background:var(--green);color:white}.layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:18px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 2px 10px #263b2410}.definition{margin:0 0 15px;border-left:5px solid var(--green);padding:13px 15px;border-radius:9px;background:#fff}.definition p{margin:0}.board-shell{display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 22px;max-width:530px;margin:auto}.ranks{grid-column:1;display:grid;grid-template-rows:repeat(8,1fr);align-items:center;text-align:center;color:#515e54;font-size:13px;font-weight:bold}.files{grid-column:2;display:grid;grid-template-columns:repeat(8,1fr);align-items:end;text-align:center;color:#515e54;font-size:13px;font-weight:bold}.board{grid-column:2;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border:1px solid #627d56;border-radius:6px;overflow:hidden}.square{border:0;background:var(--light);padding:0;position:relative;display:grid;place-items:center;min-width:0;min-height:0;touch-action:manipulation}.square.dark{background:var(--dark)}button.square{cursor:pointer}.piece{position:absolute;inset:0;margin:auto;display:block;width:94%;height:94%;pointer-events:none;filter:drop-shadow(0 1px 1px #0005)}.square.selected{background:#b4d7ff;box-shadow:inset 0 0 0 4px #1558b5}.square.played{background:#b9dafd;box-shadow:inset 0 0 0 3px #1457a5}.square.king-mark{background:var(--red);box-shadow:inset 0 0 0 3px #a83732}.square.knight-mark{background:#bce4c1;box-shadow:inset 0 0 0 3px #2c7951}.square.rook-mark{background:var(--blue);box-shadow:inset 0 0 0 3px #175395}.square.escape-mark{background:var(--yellow);box-shadow:inset 0 0 0 2px #965f00}.square.protected-mark{background:#bce4c1;box-shadow:inset 0 0 0 3px #277d50}.square .mark{position:absolute;right:3px;top:2px;color:#234a33;font-size:clamp(10px,2.4vw,16px);font-weight:bold;pointer-events:none;z-index:2}.legend{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:13px;color:#45574b;margin:10px 0 0 20px}.legend span{display:inline-flex;align-items:center;gap:5px}.swatch{width:15px;height:15px;display:inline-block;border:1px solid #77847a;border-radius:3px}.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 13px}.steps button,.picker button{padding:9px 5px;min-height:44px;background:white;border:1px solid #c9d6cb;border-radius:8px;color:var(--green);font-weight:700;font-size:14px;cursor:pointer}.steps button[aria-pressed=true],.picker button.current{background:#e2edfa;border:2px solid #1558b5;color:#16498a}.caption{font-size:16px;font-weight:700;color:#2e5038;margin:0 0 12px}.callout{background:#f0f5ed;border-left:4px solid var(--green);border-radius:8px;padding:12px;margin:12px 0;font-weight:700}ol{padding-left:22px;margin-top:8px}li{margin:7px 0}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btn{border:1px solid #c3d1c5;background:white;border-radius:9px;color:var(--green);font:bold 16px Arial;padding:12px 14px;min-height:46px;cursor:pointer}.btn.primary{background:var(--green);color:white;border-color:var(--green)}.btn.full{width:100%;margin-top:12px}.btn:disabled{opacity:.5;cursor:default}.menu-label{font-size:14px;color:#53665a;font-weight:700;margin-bottom:7px}.picker{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin-bottom:12px}.picker button{font-size:17px}.picker .good{background:#e1f3e5;border-color:#70a480;color:#225c36}.picker .seen{background:#fff1d2;border-color:#dcb45d;color:#865711}.picker .current{outline-offset:1px;outline:1px solid #1558b5}.progress{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:700;color:#53665a;margin-bottom:8px}.track{height:7px;border-radius:10px;background:#dce6db;overflow:hidden;margin-bottom:14px}.bar{height:100%;background:var(--green);width:0}.feedback{background:#f1f5ef;border:1px solid #cbdccc;padding:12px 13px;border-radius:9px;min-height:65px;margin-top:12px;line-height:1.4}.feedback.success{background:#e5f4e8;color:#255b35;border-color:#9fc6a8}.feedback.error{background:#fbe9e6;color:#8e322c;border-color:#e5b3aa}.feedback.hint{background:#fff7de;color:#72520a;border-color:#dcc988}.small{font-size:14px;color:#5a6c5e}.placement{margin:0 0 12px}.placement li{margin:5px 0}.setup-title{font-size:16px;font-weight:bold;margin:0 0 7px}.promotion{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}button:focus-visible{outline:3px solid #1558b5;outline-offset:2px}.square:focus-visible{outline-offset:-3px;z-index:3}[hidden]{display:none!important}
+@media(max-width:680px){main{padding:14px 12px 26px}.layout{grid-template-columns:1fr;gap:12px}.card{padding:13px}.board-shell{max-width:460px;grid-template-columns:17px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 19px}.picker{grid-template-columns:repeat(5,minmax(0,1fr))}.steps button{font-size:13px}.legend{margin-left:17px}p,li{font-size:16px}.tabs{margin:13px 0}.progress{font-size:13px}.feedback{font-size:16px}.btn{font-size:15px;padding:11px 13px}.definition{padding:11px 13px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><span>♞</span> Ton professeur d’échecs</div><a class="home" href="index.html">← Menu</a></header>
+<h1>Le mat arabe</h1>
+<p class="intro">Apprends à mater en un coup avec une tour et un cavalier.</p>
+<nav class="tabs" aria-label="Leçon et exercices"><button class="tab" id="lessonTab" aria-selected="true">Leçon animée</button><button class="tab" id="quizTab" aria-selected="false">10 exercices</button></nav>
+<section id="lesson">
+<div class="definition"><h2>Qu’est-ce que le mat arabe ?</h2><p>Le roi adverse est dans un coin. <strong>La tour donne échec</strong> à côté de lui. <strong>Le cavalier protège la tour et contrôle une case de fuite.</strong> La tour contrôle l’autre case de fuite. Le roi ne peut ni s’échapper, ni capturer la tour.</p></div>
+<div class="layout">
+<div class="card">
+<div class="steps" aria-label="Étapes de la démonstration"><button id="step0" aria-pressed="true">1. Repérer</button><button id="step1" aria-pressed="false">2. Jouer le mat</button><button id="step2" aria-pressed="false">3. Vérifier</button></div>
+<div class="caption" id="demoCaption" role="status"></div>
+<div class="board-shell"><div class="ranks"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div class="board" id="demoBoard" role="group" aria-label="Échiquier de la leçon"></div><div class="files"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div></div>
+<div class="legend"><span><i class="swatch" style="background:#f0a49d"></i> Roi noir</span><span><i class="swatch" style="background:#b9dafd"></i> Tour</span><span><i class="swatch" style="background:#bce4c1"></i> Cavalier / tour protégée</span><span><i class="swatch" style="background:#ffdf41"></i> Cases de fuite interdites</span></div>
+<div class="controls"><button id="demoNext" class="btn primary">Jouer le mat →</button><button id="demoReset" class="btn">Recommencer</button></div>
+</div>
+<div class="card"><h2 id="demoTitle">Repère les trois pièces</h2><p id="demoText"></p><div class="callout" id="demoRule"></div><h2>À retenir</h2><ol><li>Repère le roi dans le coin.</li><li>Cherche la case où la tour peut donner échec, protégée par le cavalier.</li><li>Vérifie que toutes les cases de fuite sont contrôlées.</li></ol><button id="start" class="btn primary full">Commencer les exercices</button></div>
+</div>
+</section>
+<section id="quiz" hidden>
+<p class="menu-label">Choisis un exercice : clique sur un numéro pour le faire ou le refaire.</p><div class="picker" id="picker" aria-label="Choisir le numéro de l’exercice"></div>
+<div class="progress"><span id="questionCount"></span><span id="score"></span></div><div class="track"><div class="bar" id="bar"></div></div>
+<div class="layout">
+<div class="card">
+<div class="setup-title" id="theme"></div>
+<p class="caption">Aux Blancs de jouer : mat en un coup.</p>
+<div id="setup"><h2>Placement des pièces</h2><p class="small">Place les pièces sur ton échiquier, avec une case claire en bas à droite.</p><ul class="placement" id="placement"></ul><p class="small">Toutes les autres cases restent vides.</p><button class="btn primary full" id="verify">Vérifier le placement</button></div>
+<div id="play" hidden><div class="board-shell"><div class="ranks"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div id="board" class="board" role="group" aria-label="Échiquier interactif"></div><div class="files"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div></div><p class="small" style="margin-top:10px">Clique sur une pièce blanche, puis sur sa case d’arrivée.</p><div id="promotion" class="promotion" hidden></div></div>
+</div>
+<div class="card"><h2>Quel est le mat ?</h2><p>Essaie d’abord de trouver le coup sans aide.</p><div id="feedback" class="feedback" role="status">Vérifie le placement pour commencer.</div><div class="controls"><button id="hint" class="btn" disabled>Indice</button><button id="solution" class="btn" disabled>Voir la solution</button><button id="restart" class="btn" disabled>Recommencer</button></div><button id="next" class="btn primary full" hidden>Exercice suivant →</button><p class="small" style="margin-top:14px">Les exercices réussis sont en vert ; ceux dont tu as vu la solution sont en jaune. Tu peux revenir sur n’importe quel numéro.</p></div>
+</div>
+</section>
+</main>
+<script>
+const squares=Array.from({length:64},(_,i)=>i), x=s=>s%8,y=s=>s>>3,coord=s=>'abcdefgh'[x(s)]+(y(s)+1),index=s=>'abcdefgh'.indexOf(s[0])+8*(+s[1]-1),white=p=>p===p.toUpperCase();
+function reaches(b,f,t){if(f===t||!b[f])return false;let dx=x(t)-x(f),dy=y(t)-y(f),a=Math.abs(dx),c=Math.abs(dy),p=b[f].toUpperCase();if(p==='K')return Math.max(a,c)===1;if(p==='N')return a*c===2;if(p==='P')return a===1&&dy===(white(b[f])?1:-1);let straight=a===0||c===0,diag=a===c;if(!(p==='Q'&&(straight||diag)||p==='R'&&straight||p==='B'&&diag))return false;let step=Math.sign(dx)+8*Math.sign(dy);for(let s=f+step;s!==t;s+=step)if(b[s])return false;return true;}
+function checked(b,side){let k=b.indexOf(side?'K':'k');return k<0||squares.some(s=>b[s]&&white(b[s])!==side&&reaches(b,s,k));}
+function moves(b,side){let out=[];for(let f of squares){if(!b[f]||white(b[f])!==side)continue;for(let t of squares){if(t===f||b[t]&&(white(b[t])===side||b[t].toUpperCase()==='K'))continue;let p=b[f],a=p.toUpperCase();if(a==='P'){let dy=y(t)-y(f),d=side?1:-1,dx=Math.abs(x(t)-x(f));if(!(dx===1&&dy===d&&b[t]||dx===0&&!b[t]&&(dy===d||dy===2*d&&y(f)===(side?1:6)&&!b[f+8*d])))continue;}else if(!reaches(b,f,t))continue;for(let promo of a==='P'&&y(t)===(side?7:0)?['Q','R','B','N']:['']){let next=b.slice();next[f]=null;next[t]=promo?(side?promo:promo.toLowerCase()):p;if(!checked(next,side))out.push({from:f,to:t,promo,next});}}}return out;}
+const isMate=b=>checked(b,false)&&moves(b,false).length===0;
+const fromPieces=p=>squares.map(s=>p[coord(s)]||null);
+const mateMoves=p=>moves(fromPieces(p),true).filter(m=>isMate(m.next)).map(m=>coord(m.from)+coord(m.to)+(m.promo||''));
+const puzzles=[
+{pieces:{a1:'K',c7:'R',f6:'N',h8:'k'},from:'c7',to:'h7'},
+{pieces:{a1:'K',g2:'R',f6:'N',h8:'k'},from:'g2',to:'g8'},
+{pieces:{h1:'K',f7:'R',c6:'N',a8:'k'},from:'f7',to:'a7'},
+{pieces:{h1:'K',b2:'R',c6:'N',a8:'k',e4:'p',f3:'P'},from:'b2',to:'b8'},
+{pieces:{a8:'K',d2:'R',f3:'N',h1:'k',c5:'P',g5:'p'},from:'d2',to:'h2'},
+{pieces:{h8:'K',b7:'R',c3:'N',a1:'k',f4:'P',d6:'p',a4:'p'},from:'b7',to:'b1'},
+{pieces:{b1:'K',d7:'R',f6:'N',h8:'k',h7:'p',b5:'P',a6:'p',c4:'B'},from:'d7',to:'h7'},
+{pieces:{g1:'K',b4:'R',c6:'N',a8:'k',b8:'n',d4:'P',h5:'p',e5:'B',f7:'p'},from:'b4',to:'b8'},
+{pieces:{b1:'K',g4:'R',f6:'N',h8:'k',g8:'b',a4:'P',d4:'Q',a6:'p',b6:'p',f5:'p'},from:'g4',to:'g8'},
+{pieces:{h1:'K',e7:'R',c6:'N',a8:'k',a7:'p',g2:'P',h3:'P',d4:'B',f5:'r',h6:'p'},from:'e7',to:'a7'}
+];
+const themes=["Observe le cavalier f6 : il contrôle deux cases proches du roi.","La tour peut aussi mater sur la dernière rangée.","Le même schéma existe de l’autre côté de l’échiquier.","Cherche l’arrivée de la tour, sans te laisser distraire par les pions.","Le roi est dans un coin du bas : retrouve le même schéma.","Le cavalier contrôle la case où la tour doit arriver.","La tour peut capturer une pièce pour donner mat.","Le roi noir est proche d’une pièce noire : cherche la bonne capture.","Plusieurs pièces peuvent donner échec, mais une seule donne mat.","Retrouve le motif tour et cavalier parmi davantage de pièces."];
+const $=id=>document.getElementById(id);
+const labels={K:'roi',Q:'dame',R:'tour',B:'fou',N:'cavalier',P:'pion'};
+const letters={K:'R',Q:'D',R:'T',B:'F',N:'C',P:''};
+// Jeu de pièces original utilisé dans les activités précédentes de l’utilisateur.
+function artwork(piece){
+ const light=white(piece), type=piece.toUpperCase(), body=light?'#fcf9eb':'#383732',detail=light?'#272722':'#aaa496',mane=light?'#ddd7c3':'#5c5a51',ink=light?'#302e27':'#e2dcca';
+ let shape='',view='0 0 54 54',stroke=2;
+ if(type==='N')shape=`<path fill="${body}" d="M16 43c0-6 4-11 10-15l-6 1-5 5-7-2 1-6 8-11 6-4 1-7 6 6 5-4 2 7c7 5 10 14 9 23l-1 7Z"/><path fill="${mane}" stroke="none" d="M33 13c8 5 12 16 10 28h-7c4-13 1-22-3-28Z"/><path fill="none" d="M29 19c4 8 1 11-4 15-3 3-4 6-4 9"/><circle fill="${ink}" stroke="none" cx="21" cy="19" r="1.7"/><path stroke="${ink}" stroke-width="1.5" d="m11 28 2-1"/><path fill="${body}" d="M15 42h30l3 5v3H12v-3Z"/><path fill="none" stroke="${mane}" d="M16 46h28"/>`;
+ else if(type==='R'){view='-1 0.5 56 56';stroke=2.3;shape=`<path d="M12 9h6v6h6V9h6v6h6V9h6v12l-6 5H18l-6-5Z"/><path d="M20 26h14l2 13H18Z"/><path d="M17 39h20l5 4v5H12v-5Z"/><path d="M13 21h28M16 43h22" stroke="${detail}" stroke-width="1.5" fill="none"/>`;}
+ else if(type==='B'){view='0 -1.5 54 54';stroke=2.3;shape=`<path d="M27 8c5 4 11 10 11 16 0 5-4 9-9 10l5 4 6 3 3 6H11l3-6 6-3 5-4c-5-1-9-5-9-10 0-6 6-12 11-16Z"/><circle cx="27" cy="7" r="2.8"/><path d="m27 16 6 7M22 35h10M20 38h14M15 42h24" stroke="${detail}" fill="none" stroke-width="1.6"/>`;}
+ else if(type==='P')shape=`<circle cx="27" cy="16" r="8"/><path d="M21 25h12c-3 6 0 13 5 16l3 7H13l3-7c5-3 8-10 5-16Z"/><path d="M19 26h16M17 42h20" fill="none" stroke="${detail}" stroke-width="1.5"/>`;
+ else{shape=type==='Q'?'<path d="M12 17l7 8 3-10 5 10 5-10 3 10 7-8-5 18H17Z"/><circle cx="11" cy="15" r="2.7"/><circle cx="22" cy="13" r="2.7"/><circle cx="32" cy="13" r="2.7"/><circle cx="43" cy="15" r="2.7"/>':`<path d="M27 8v12m-5-8h10" stroke-width="3"/><path d="M27 22c-8-10-19-3-15 5l5 8h20l5-8c4-8-7-15-15-5Z"/><path d="M27 21v10" stroke="${detail}"/>`;shape+=`<path d="M17 34q10 3 20 0l-2 4c0 3 3 5 6 6l2 5q-16 4-32 0l2-5c3-1 6-3 6-6Z"/><path d="M19 38q8 2 16 0M14 45q13 3 26 0" fill="none" stroke="${detail}"/>`;}
+ return `<svg class="piece" viewBox="${view}" aria-hidden="true" fill="${body}" stroke="#242820" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
+}
+function makeCells(el,interactive){let cells=[];for(let rank=8;rank>=1;rank--)for(let file=0;file<8;file++){let s=file+8*(rank-1),c=document.createElement(interactive?'button':'div');c.className='square'+((rank+file)%2===1?' dark':'');if(interactive){c.type='button';c.onclick=()=>choose(s)}else c.setAttribute('role','img');cells[s]=c;el.append(c)}return cells}
+function renderCells(cells,b,{selected=null,played=[],marks={}}={}){
+ for(let [s,c] of cells.entries()){
+  let p=b[s],mark=marks[s];c.className='square'+((y(s)+1+x(s))%2===1?' dark':'')+(s===selected?' selected':'')+(played.includes(s)?' played':'')+(mark?' '+mark.cls:'');
+  c.setAttribute('aria-label',coord(s)+(p?', '+labels[p.toUpperCase()]+(white(p)?' blanc':' noir'):', vide')+(mark?', '+mark.label:''));
+  if(c.tagName==='BUTTON')c.setAttribute('aria-pressed',String(s===selected));
+  c.innerHTML=(p?artwork(p):'')+(mark&&mark.symbol?`<span class="mark" aria-hidden="true">${mark.symbol}</span>`:'');
+ }
+}
+function notation(b,m,suffix=''){let p=b[m.from].toUpperCase();return letters[p]+(p==='P'&&b[m.to]?coord(m.from)[0]:'')+(b[m.to]?'x':'')+coord(m.to)+(m.promo?'='+letters[m.promo]:'')+suffix;}
+function mateDetails(after,rook){
+ const king=after.indexOf('k'),knight=after.indexOf('N'),adj=squares.filter(s=>Math.max(Math.abs(x(s)-x(king)),Math.abs(y(s)-y(king)))===1);
+ const byKnight=adj.filter(s=>s!==rook&&reaches(after,knight,s)),byRook=adj.filter(s=>s!==rook&&reaches(after,rook,s));
+ const marks={};marks[king]={cls:'king-mark',label:'roi en échec'};marks[knight]={cls:'knight-mark',label:'cavalier qui protège la tour'};marks[rook]={cls:'protected-mark',label:'tour protégée par le cavalier',symbol:'✓'};
+ for(const s of byKnight)marks[s]={cls:'escape-mark',label:'case contrôlée par le cavalier',symbol:'×'};
+ for(const s of byRook)marks[s]={cls:'escape-mark',label:'case contrôlée par la tour',symbol:'×'};
+ return {king,knight,byKnight,byRook,marks};
+}
+const demoStart=fromPieces(puzzles[0].pieces),demoMove=moves(demoStart,true).find(m=>coord(m.from)==='c7'&&coord(m.to)==='h7');
+if(!demoMove||!isMate(demoMove.next))throw Error('Démonstration invalide');
+const demoCells=makeCells($('demoBoard'),false),demoInfo=[
+ ['Repère les trois pièces','Le roi noir h8 est dans le coin. La tour blanche c7 est sur la septième rangée ; le cavalier blanc f6 est près du roi.','La tour doit venir en h7, juste à côté du roi.','Position de départ : Blancs au trait.'],
+ ['Th7# : échec et mat !','La tour se déplace de c7 à h7. Elle met le roi h8 en échec.','Le roi ne peut pas prendre la tour : le cavalier f6 protège h7.','La tour donne échec au roi noir.'],
+ ['Pourquoi le roi ne peut-il pas fuir ?','Le cavalier f6 contrôle g8 et protège la tour en h7. La tour h7 contrôle g7. Le roi noir n’a aucune réponse légale.','Les trois cases autour du roi sont interdites : g8, g7 et h7.','Cases de fuite : g8 et g7 en jaune ; tour protégée en vert.']
+];
+let demoStep=0;
+function showDemo(){
+ const b=demoStep?demoMove.next:demoStart,d=demoInfo[demoStep],marks={};
+ if(demoStep===2)Object.assign(marks,mateDetails(b,demoMove.to).marks);
+ else {marks[index('h8')]={cls:'king-mark',label:demoStep?'roi en échec':'roi à mater'};marks[index('f6')]={cls:'knight-mark',label:'cavalier'};marks[demoStep?demoMove.to:demoMove.from]={cls:'rook-mark',label:'tour'}}
+ renderCells(demoCells,b,{played:demoStep?[demoMove.from]:[],marks});
+ $('demoTitle').textContent=d[0];$('demoText').textContent=d[1];$('demoRule').textContent=d[2];$('demoCaption').textContent=d[3];
+ for(let i=0;i<3;i++)$('step'+i).setAttribute('aria-pressed',String(i===demoStep));
+ $('demoNext').textContent=demoStep===0?'Jouer le mat →':demoStep===1?'Voir les cases de fuite →':'Refaire la démonstration';
+}
+for(let i=0;i<3;i++)$('step'+i).onclick=()=>{demoStep=i;showDemo()};
+$('demoNext').onclick=()=>{demoStep=(demoStep+1)%3;showDemo()};$('demoReset').onclick=()=>{demoStep=0;showDemo()};
+function switchTab(which){const le=which==='lesson';$('lesson').hidden=!le;$('quiz').hidden=le;$('lessonTab').setAttribute('aria-selected',String(le));$('quizTab').setAttribute('aria-selected',String(!le))}
+$('lessonTab').onclick=()=>switchTab('lesson');$('quizTab').onclick=()=>switchTab('quiz');$('start').onclick=()=>switchTab('quiz');
+const cells=makeCells($('board'),true),completed=new Set(),revealed=new Set();
+let current=0,puzzle,position,selected=null,solved=false,attempts=0,visible=false;
+function msg(t,kind=''){$('feedback').textContent=t;$('feedback').className='feedback'+(kind?' '+kind:'')}
+function updateProgress(){
+ $('questionCount').textContent='Exercice '+(current+1)+' / '+puzzles.length;
+ $('score').textContent=completed.size+' / '+puzzles.length+' réussis sans solution';
+ $('bar').style.width=completed.size/puzzles.length*100+'%';
+ $('picker').replaceChildren();puzzles.forEach((p,i)=>{let b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.className=(completed.has(i)?'good':revealed.has(i)?'seen':'')+(current===i?' current':'');b.setAttribute('aria-label','Exercice '+(i+1)+(completed.has(i)?', réussi':revealed.has(i)?', solution vue':''));if(current===i)b.setAttribute('aria-current','true');b.onclick=()=>loadPuzzle(i);$('picker').append(b)});
+}
+function render(){renderCells(cells,position,{selected})}
+function resetPosition(){position=fromPieces(puzzle.pieces);selected=null;attempts=0;solved=false;$('next').hidden=true;$('promotion').hidden=true;$('hint').disabled=!visible;$('solution').disabled=!visible;$('restart').disabled=!visible;msg(visible?'À toi de jouer : choisis une pièce blanche.':'Vérifie le placement pour commencer.');if(visible)render()}
+function loadPuzzle(i){if(i<0||i>=puzzles.length)return;current=i;puzzle=puzzles[i];visible=false;$('setup').hidden=false;$('play').hidden=true;$('theme').textContent=themes[i];$('placement').replaceChildren();for(const side of [true,false]){let li=document.createElement('li'),items=Object.entries(puzzle.pieces).filter(([,p])=>white(p)===side);items.sort((a,b)=>'KQRBNP'.indexOf(a[1].toUpperCase())-'KQRBNP'.indexOf(b[1].toUpperCase()));li.textContent=(side?'Blancs : ':'Noirs : ')+items.map(([s,p])=>labels[p.toUpperCase()]+' '+s).join(', ')+'.';$('placement').append(li)}resetPosition();updateProgress()}
+$('verify').onclick=()=>{visible=true;$('setup').hidden=true;$('play').hidden=false;resetPosition()};
+$('restart').onclick=resetPosition;
+function replyExplanation(m){let replies=moves(m.next,false),r=replies.find(r=>r.to===m.to)||replies.find(r=>m.next[r.from]==='k')||replies[0];if(!r)return 'Ce coup ne donne pas mat.';let p=m.next[r.from];if(p==='k')return r.to===m.to?'Le roi noir peut prendre la pièce en '+coord(r.to)+'.':'Le roi noir peut fuir en '+coord(r.to)+'.';return 'Une pièce noire ('+labels[p.toUpperCase()]+' en '+coord(r.from)+') peut répondre en '+coord(r.to)+'.'}
+function finish(m,manual){
+ let b=position,move=notation(b,m,'#'),d=mateDetails(m.next,m.to);position=m.next;selected=null;solved=true;
+ if(manual)completed.add(current);else revealed.add(current);updateProgress();$('hint').disabled=true;$('solution').disabled=true;$('promotion').hidden=true;
+ msg((manual?'Bravo ! ':'Solution : ')+move+' — La tour attaque le roi '+coord(d.king)+'. Le cavalier '+coord(d.knight)+' protège la tour en '+coord(m.to)+' et contrôle '+d.byKnight.map(coord).join(', ')+'. La tour contrôle aussi '+d.byRook.map(coord).join(', ')+'. Échec et mat !','success');
+ renderCells(cells,position,{played:[m.from],marks:d.marks});
+ $('next').hidden=false;$('next').textContent=current===puzzles.length-1?'Reprendre un exercice →':'Exercice suivant →';
+ if(completed.size===puzzles.length)msg('Bravo ! '+move+' — Tu as trouvé les 10 mats sans afficher la solution. Tour et cavalier coopèrent parfaitement. Tu peux recommencer n’importe quelle position.','success');
+}
+function tryMove(m){$('promotion').hidden=true;if(isMate(m.next)){finish(m,true);return}msg(checked(m.next,false)?'Échec, mais pas mat. '+replyExplanation(m)+' Réessaie.':'Ce coup ne donne pas échec. Réessaie.','error');selected=null;render()}
+function choose(to){
+ if(!visible||solved||!$('promotion').hidden)return;
+ if(to===selected){selected=null;msg('Choisis une pièce blanche.')}
+ else if(position[to]&&white(position[to])){selected=to;msg('Choisis sa case d’arrivée.')}
+ else if(selected===null){msg('Choisis d’abord une pièce blanche.')}
+ else{let choices=moves(position,true).filter(m=>m.from===selected&&m.to===to);if(choices.length===1){tryMove(choices[0]);return}
+ if(choices.length>1){let el=$('promotion');el.replaceChildren();for(const m of choices){let b=document.createElement('button');b.className='btn';b.textContent=labels[m.promo];b.onclick=()=>tryMove(m);el.append(b)}let cancel=document.createElement('button');cancel.className='btn';cancel.textContent='Annuler';cancel.onclick=()=>{el.hidden=true};el.append(cancel);el.hidden=false;return}
+ msg('Coup illégal : vérifie le déplacement, les pièces sur le trajet et la sécurité de ton roi.','error')}
+ render()
+}
+$('hint').onclick=()=>{if(solved||!visible)return;let p=puzzle,king=coord(position.indexOf('k')),knight=coord(position.indexOf('N')),hints=['Observe le roi noir en '+king+' et le cavalier blanc en '+knight+'.','La tour doit arriver sur une case voisine du roi, protégée par le cavalier.','Déplace la tour blanche en '+p.from+' : cherche une case d’arrivée qui donne échec au roi.'];msg(hints[Math.min(attempts++,2)],'hint')};
+$('solution').onclick=()=>{if(!visible||solved)return;let m=moves(position,true).find(m=>coord(m.from)===puzzle.from&&coord(m.to)===puzzle.to);if(m&&isMate(m.next))finish(m,false)};
+$('next').onclick=()=>{loadPuzzle((current+1)%puzzles.length);if(window.innerWidth<=680)window.scrollTo(0,0)};
+showDemo();loadPuzzle(0);
+</script>
+</body></html>
